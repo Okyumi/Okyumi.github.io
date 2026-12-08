@@ -92,7 +92,11 @@
    const far=Math.hypot(Math.max(X,W-X),Math.max(Y,H-Y));
    const growth=age*.8;
    const seed=a.touch?36:13;
-   const r=a.frozen??(reduced.matches?15*scale:scale*seed+max*(1-Math.exp(-growth*(a.touch?.22:.088)))+Math.hypot(W,H)*.006*growth*growth);
+   // A resting pointer spreads at a steady pace, without late acceleration.
+   const spreadDistance=a.touch
+    ? max*(1-Math.exp(-growth*.22))+Math.hypot(W,H)*.006*growth*growth
+    : Math.min(W,H)*.022*age;
+   const r=a.frozen??(reduced.matches?15*scale:scale*seed+spreadDistance);
    if(!a.end && !reduced.matches){
     a.radius=r;
     if(r>far+125*1.34+r*.009){
