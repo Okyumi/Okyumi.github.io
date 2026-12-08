@@ -19,7 +19,7 @@ frame.onload=()=>{
  `;d.head.append(css);
  const canvas=d.createElement('canvas');canvas.id='tide';canvas.ariaHidden='true';body.append(canvas);
  const ctx=canvas.getContext('2d'),cards=[...d.querySelectorAll('.post-card')];
- const hint=d.createElement('div');hint.className='tide-hint';hint.textContent=w.matchMedia('(hover:hover)').matches?'Pause over a story.':'Hold a story.';body.append(hint);
+ const hint=d.createElement('div');hint.className='tide-hint';hint.textContent=w.matchMedia('(hover:hover)').matches?'Move to draw. Pause to let the ink spread.':'Hold a story.';body.append(hint);
  const reduced=w.matchMedia('(prefers-reduced-motion:reduce)');
  
  let layers=[],active=null,raf=0,last=0,hold=false,startX,startY;
@@ -49,22 +49,23 @@ frame.onload=()=>{
  function begin(card,x,y,touch=false){
   if(active?.card===card)return;
   stop();active={card,x,y,t:now(),touch};
-  layers.push(active);layers=layers.slice(-3);if(!raf)raf=requestAnimationFrame(draw)
+  layers.push(active);layers=layers.slice(-900);if(!raf)raf=requestAnimationFrame(draw)
  }
 
  function draw(){
   const t=now();raf=0;
   if(t-last<30){raf=requestAnimationFrame(draw);return}last=t;
   const W=canvas.width,H=canvas.height,buf=image.data;
-  layers=layers.filter(a=>!a.end||t-a.end<620);
+  layers=layers.filter(a=>!a.end||t-a.end<3200);
   for(let k=3;k<buf.length;k+=4)buf[k]=0;
   for(const a of layers){
-   const age=((a.end||t)-a.t-145)/1000;if(age<=0)continue;
+   const age=((a.end||t)-a.t)/1000;if(age<=0)continue;
    if(age>.38){hint.style.opacity=0;if(a.touch&&!a.end)hold=true}
-   const fade=a.end?Math.max(0,1-(t-a.end)/620):1;
+   const elapsed=a.end?(t-a.end)/3200:0;
+   const fade=1-elapsed*elapsed*(3-2*elapsed);
    const X=a.x*scale,Y=a.y*scale;
    const max=Math.min(W,H)*.75;
-   const r=reduced.matches?65*scale:scale*24*(1-Math.exp(-age*15))+max*(1-Math.exp(-age*.32));
+   const r=reduced.matches?15*scale:scale*(13+8*elapsed)+max*(1-Math.exp(-age*.088));
    const spread=r*1.92,edge=1.1+r*.009;
    const x0=Math.max(0,Math.floor(X-spread)),x1=Math.min(W,Math.ceil(X+spread));
    for(let y=Math.max(0,Math.floor(Y-spread));y<Math.min(H,Y+spread);y++){
@@ -78,16 +79,27 @@ frame.onload=()=>{
    }
   }
   ctx.putImageData(image,0,0);
-  if(layers.some(a=>a.end||t-a.t<(reduced.matches?900:14000)))raf=requestAnimationFrame(draw)
+  if(layers.some(a=>a.end||t-a.t<(reduced.matches?900:48000)))raf=requestAnimationFrame(draw)
  }
+ let movedAt=0;
+ d.addEventListener('pointermove',e=>{
+  const x=e.clientX,y=e.clientY;
+  if(e.pointerType==='touch'){if(Math.hypot(x-startX,y-startY)>10)stop();return}
+  if(e.target.closest('.theme-dock, .controls-hud')){stop();return}
+  if(!movedAt){movedAt=now();w.setTimeout(()=>hint.style.opacity=0,1200)}
+  if(!active||active.touch){begin(body,x,y);return}
+  const {x:ox,y:oy}=active,dist=Math.hypot(x-ox,y-oy);
+  if(dist<3)return;
+  const count=Math.ceil(dist/6);
+  stop();
+  if(!reduced.matches){
+   const t=now();
+   for(let i=1;i<count;i++)layers.push({x:ox+(x-ox)*i/count,y:oy+(y-oy)*i/count,t:t-1,end:t});
+  }else layers=[];
+  begin(body,x,y)
+ });
+ d.documentElement.addEventListener('pointerleave',stop);
  for(const card of cards){
-  card.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')begin(card,e.clientX,e.clientY)});
-  card.addEventListener('pointermove',e=>{
-   if(e.pointerType==='touch'){if(Math.hypot(e.clientX-startX,e.clientY-startY)>10)stop();return}
-   if(!active)begin(card,e.clientX,e.clientY);
-   if(active?.card===card&&now()-active.t<145){active.x=e.clientX;active.y=e.clientY}
-  });
-  card.addEventListener('pointerleave',()=>{if(active?.card===card)stop()});
   card.addEventListener('pointerdown',e=>{hold=false;if(e.pointerType==='touch'){startX=e.clientX;startY=e.clientY;begin(card,startX,startY,true)}});
   card.addEventListener('contextmenu',e=>{if(active?.touch)e.preventDefault()});
   card.addEventListener('click',e=>{if(hold){e.preventDefault();hold=false}},true);
