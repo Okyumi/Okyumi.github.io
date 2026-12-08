@@ -122,11 +122,31 @@ const head = ({title, description, base, canonical, fonts = ['mono'], math = fal
 <link rel="icon" type="image/svg+xml" href="${base}assets/favicon.svg">
 ${fontLinks(fonts)}
 <link rel="stylesheet" href="${base}assets/site.css">
-${canonical === '/404.html' ? '' : `<script>try{document.documentElement.dataset.d=localStorage.getItem('yumi-theme')||'paper'}catch{document.documentElement.dataset.d='paper'}</script>
-<link rel="stylesheet" href="${base}assets/themes.css">`}
+${canonical === '/404.html' ? '' : `<script>try{document.documentElement.dataset.d=localStorage.getItem('yumi-theme')||'blue'}catch{document.documentElement.dataset.d='blue'}</script>
+<link rel="stylesheet" href="${base}assets/themes.css?v=reader2">`}
 <script>document.documentElement.classList.add('js')</script>
-<script defer src="${base}assets/site.js?v=themes1"></script>${math ? '\n' + mathHead : ''}${extra ? '\n' + extra : ''}
+<script defer src="${base}assets/site.js?v=reader2"></script>${math ? '\n' + mathHead : ''}${extra ? '\n' + extra : ''}
 </head>`;
+// Preserve the original source, typeset the unambiguous plain-text expressions at build time.
+function readingHTML(post) {
+  const math = (body, block = false) => '<math xmlns="http://www.w3.org/1998/Math/MathML"' + (block ? ' display="block"' : '') + '>' + body + '</math>';
+  const fn = (f, x) => '<mi>'+f+'</mi><mo>(</mo><mi>'+x+'</mi><mo>)</mo>';
+  const prob = fn('p','x');
+  const logp = '<mi mathvariant="normal">log</mi><mspace width="0.2em"/>'+prob;
+  let html = post.html
+    .replaceAll('<em>I(x)</em> = −log <em>p(x)</em>',math(fn('I','x')+'<mo>=</mo><mo>−</mo>'+logp))
+    .replaceAll('<em>H(X)</em> = −Σ <em>p(x)</em> log <em>p(x)</em>',math(fn('H','X')+'<mo>=</mo><mo>−</mo><mo>∑</mo>'+prob+'<mspace width="0.25em"/>'+logp))
+    .replaceAll('<em>p(x)</em>',math(prob))
+    .replaceAll('√2',math('<msqrt><mn>2</mn></msqrt>'))
+    .replace(/10\^-(31|4|9)\b/g, (_, n) => math('<msup><mn>10</mn><mrow><mo>−</mo><mn>'+n+'</mn></mrow></msup>'))
+    .replace('<p>Knowledge=∫t0Informationdt,</p>',math('<mtext>Knowledge</mtext><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mi>t</mi></msubsup><mtext>Information</mtext><mspace width="0.25em"/><mi mathvariant="normal">d</mi><mi>t</mi>',true))
+    .replace('<p>Intelligence=ddtKnowledge</p>',math('<mtext>Intelligence</mtext><mo>=</mo><mfrac><mi mathvariant="normal">d</mi><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac><mspace width="0.25em"/><mtext>Knowledge</mtext>',true))
+    .replace('<p>26.7/230000, 26.7/590000, 26.7/21900000000.</p>', '<div class="ratios">'+['230000','590000','21900000000'].map(n=>math('<mstyle displaystyle="true"><mfrac><mn>26.7</mn><mn>'+n+'</mn></mfrac></mstyle>')).join('<span>,</span>')+'</div>')
+    .replace(/<p>—{3,}-?<\/p>/g,'<hr>')
+    .replace(/<p>(Yumi:|zixuan:|I responded:|It asked:|It then concluded:|But it continued:|My thoughts:)<\/p>/g,'<p class="speaker">$1</p>');
+  if (post.slug === 'why-time-dont-exist') html = html.replace(/<p>([123]\.)<\/p>/g,'<h2>$1</h2>');
+  return html;
+}
 const articleFonts = ['mono', 'text', 'title'];
 // Links in running text are bold blue words that pop out when you point at them (.pop-link in site.css).
 // Long ones stay inline so they can wrap, and lift instead of tilting.
@@ -228,7 +248,7 @@ for (let i = 0; i < posts.length; i++) {
   const menu = [postOption(older, 'previous'), postOption(newer, 'next'),
     option('back-to-blog', `../../personal/#${monthId(p.date.slice(0, 7))}`, '<span aria-hidden="true">↶</span> Back to blog') + '</a>']
     .filter(Boolean).map((item, n) => n ? item : item.replace('class="menu-option ', 'class="menu-option is-current '));
-  await write(href(p) + 'index.html', head({title: p.title + ' · Yumi Omori', description: p.excerpt || p.title, base: '../../', canonical: '/' + href(p), fonts: articleFonts, math: true}) + `
+  await write(href(p) + 'index.html', head({title: p.title + ' · Yumi Omori', description: p.excerpt || p.title, base: '../../', canonical: '/' + href(p), fonts: articleFonts, math: /\$|\\\(|\\\[/.test(p.html)}) + `
 <body class="reading-page"><a class="skip-link" href="#article">Skip to article</a>
 <div class="reading-progress" aria-hidden="true" hidden><span></span></div>
 <div class="shell">
@@ -237,7 +257,7 @@ ${personalTabs('writing', '../../', 'true')}
 <main class="reading-main" id="article">
 <article>
 <header class="article-header"><h1${vt('post-' + p.slug)}>${esc(p.title)}</h1><ul class="article-meta"><li><a href="../../">Yumi Omori</a></li><li><time datetime="${p.date}">${date(p.date, {month: 'long', year: 'numeric'})}</time></li><li>${p.readingTime} min read</li></ul></header>
-<div class="article-body">${p.html}</div>
+<div class="article-body">${readingHTML(p)}</div>
 </article>
 <nav class="post-navigation game-window" aria-label="Article navigation">
 ${menu.join('\n')}
