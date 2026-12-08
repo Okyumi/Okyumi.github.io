@@ -9,7 +9,7 @@
  .personal-page .post-card:before{transition:opacity .2s}
  .personal-page .post-card:hover:before{background:transparent}
  .personal-page .say-box{background:var(--paper)}
- .personal-page .post-card{touch-action:pan-y pinch-zoom}
+ .article-body,.personal-page .post-card{touch-action:pan-y pinch-zoom}
  .tide-hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font:12px Menu,monospace;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--rule-strong);padding:9px 14px;border-radius:30px;z-index:32;transition:opacity .4s;white-space:nowrap}
  @media(max-width:740px){.tide-hint{bottom:64px}}
  
@@ -28,7 +28,7 @@
  const hint=d.createElement('div');hint.className='tide-hint';hint.textContent=w.matchMedia('(hover:hover)').matches?'Move to draw. Pause to let the ink spread.':'Hold a story.';
  const reduced=w.matchMedia('(prefers-reduced-motion:reduce)');
  
- let layers=[],active=null,raf=0,last=0,hold=false,startX,startY;
+ let layers=[],active=null,raf=0,last=0,hold=false;
  const now=()=>performance.now();
 
  let image,field,scale;
@@ -67,7 +67,7 @@
  ink.onclick=()=>{enabled=!enabled;updateInk();try{localStorage.setItem('yumi-ink',enabled?'on':'off')}catch{}};
  updateInk();
  w.addEventListener('resize',()=>{if(enabled)resize()});
- function stop(){if(active){active.end=now();active=null;if(!raf)raf=requestAnimationFrame(draw)}}
+ function stop(){if(active){active.end=now();active.frozen=active.radius;active=null;if(!raf)raf=requestAnimationFrame(draw)}}
  function begin(card,x,y,touch=false){
   if(!enabled||active?.card===card)return;
   stop();active={card,x,y,t:now(),touch};
@@ -84,26 +84,27 @@
    const age=Math.max(0,((a.end||t)-a.t)/1000);
    if(age>.38){hint.style.opacity=0;if(a.touch&&!a.end)hold=true}
    const elapsed=a.end?(t-a.end)/3200:0;
-   const dry=elapsed*elapsed*(3-2*elapsed);
-   const pool=reduced.matches?0:Math.min(1,age/1.15);
-   const fade=(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
+   const dry=elapsed*(1.65-.65*elapsed);
+   const pool=reduced.matches?0:Math.min(1,age/.45);
+   const fade=(a.reverse&&a.end)?1-dry:(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
    const X=a.x*scale,Y=a.y*scale;
    const max=Math.min(W,H)*.75;
    const far=Math.hypot(Math.max(X,W-X),Math.max(Y,H-Y));
-   const r=reduced.matches?15*scale:scale*(13+8*elapsed)+max*(1-Math.exp(-age*.088))+Math.hypot(W,H)*.006*age*age;
+   const seed=a.touch?36:13;
+   const r=a.frozen??(reduced.matches?15*scale:scale*seed+max*(1-Math.exp(-age*(a.touch?.22:.088)))+Math.hypot(W,H)*.006*age*age);
    if(!a.end && !reduced.matches){
     a.radius=r;
     if(r>far+125*1.34+r*.009){
      // Start the opposite pass only after even the slowest fibres have filled.
      a.x=w.innerWidth/2;a.y=w.innerHeight/2;a.reverse=!a.reverse;
-     a.cycling=true;a.t=t+600;layers=[a];
+     a.cycling=true;a.radius=0;a.t=t+600;layers=[a];
     }
    }
    if(a.cycling && (age===0||a.t>t)){
     for(let k=3;k<buf.length;k+=4)buf[k]=a.reverse?255*fade:0;
     continue;
    }
-   if(a.reverse)for(let k=3;k<buf.length;k+=4)buf[k]=255*fade;
+   if(a.reverse)for(let k=3;k<buf.length;k+=4)buf[k]=255*(1-dry);
    const spread=r*1.92,edge=1.1+r*.009;
    const x0=Math.max(0,Math.floor(X-spread)),x1=Math.min(W,Math.ceil(X+spread));
    for(let y=Math.max(0,Math.floor(Y-spread));y<Math.min(H,Y+spread);y++){
@@ -113,9 +114,9 @@
      const depth=r-dist*(1+(field[i]-1)*Math.min(.8,125/(dist+1)));
      // Fibres draw the rim inward at different rates. Leave small wet islands.
      const grain=field[(i+W*37+17)%field.length]-1;
-     const loss=pool*dry*r*(1.14+.42*(field[i]-1)+.14*grain);
+     const loss=(a.reverse?0:pool)*dry*r*(1.14+.42*(field[i]-1)+.14*grain);
      const opacity=Math.min(1,Math.max(0,.5+(depth-loss)/(edge+pool*dry*3)));
-     buf[k]=a.reverse?255*fade*(1-opacity):Math.max(buf[k],255*fade*opacity)
+     buf[k]=a.reverse?255*(1-dry)*(1-opacity):Math.max(buf[k],255*fade*opacity)
     }
    }
   }
@@ -131,46 +132,52 @@
  if(reading){
   d.addEventListener('selectionchange',()=>{if(!w.getSelection().isCollapsed)clearInk()});
 
-  d.addEventListener('pointerdown',e=>{
-   if(e.pointerType==='touch'&&e.target.closest('.article-body')&&!e.target.closest('a,button')){
-    startX=e.clientX;startY=e.clientY;begin(body,startX,startY,true)
-   }else clearInk()
-  });
  }
-
+ const excluded='.theme-dock, .theme-samples, .controls-hud, button, input, nav, .site-header';
+ let finger=null;
+ d.addEventListener('pointerdown',e=>{
+  hold=false;
+  if(!enabled)return;
+  if(e.pointerType!=='touch'){if(reading)clearInk();return}
+  if(!e.isPrimary||e.target.closest(excluded))return;
+  finger=e.pointerId;
+  stop();begin(body,e.clientX,e.clientY,true)
+ },{passive:true});
+ function release(e){
+  if(e.pointerId===finger){finger=null;stop()}
+ }
  d.addEventListener('pointermove',e=>{
   if(!enabled)return;
   if(reading&&((e.buttons&&e.pointerType==='mouse')||!w.getSelection().isCollapsed)){clearInk();return}
   const x=e.clientX,y=e.clientY;
-  if(e.pointerType==='touch'){if(Math.hypot(x-startX,y-startY)>10)stop();return}
-  if(e.target.closest('.theme-dock, .theme-samples, .controls-hud')){stop();return}
+  const touch=e.pointerType==='touch';if(touch&&finger!==e.pointerId)return;
+  if(e.target.closest(excluded)){stop();return}
   if(!movedAt){movedAt=now();w.setTimeout(()=>hint.style.opacity=0,1200)}
-  if(!active||active.touch){begin(body,x,y);return}
+  if(!active){begin(body,x,y,touch);return}
   const ox=active.px??active.x,oy=active.py??active.y,dist=Math.hypot(x-ox,y-oy);
   const delta=Math.hypot(x-active.x,y-active.y)*scale;
   const cell=Math.floor(y*scale)*canvas.width+Math.floor(x*scale);
   const wet=delta*(1+((field[cell]??1)-1)*Math.min(.8,125/(delta+1)));
-  if(!reduced.matches && (active.cycling||wet<=(active.radius||0))){
+  if(!reduced.matches && wet<=(active.radius??(touch?36:13)*scale)){
    active.px=x;active.py=y;return
   }
-  if(dist<3)return;
-  const count=Math.ceil(dist/6);
+  if(dist<.25)return;
+  const count=dist>140?1:Math.ceil(dist/6);
   stop();
   if(!reduced.matches){
    const t=now();
    for(let i=1;i<count;i++)layers.push({x:ox+(x-ox)*i/count,y:oy+(y-oy)*i/count,t:t-1,end:t});
   }else layers=[];
-  begin(body,x,y)
+  begin(body,x,y,touch)
  });
  d.documentElement.addEventListener('pointerleave',stop);
  for(const card of cards){
-  card.addEventListener('pointerdown',e=>{hold=false;if(e.pointerType==='touch'){startX=e.clientX;startY=e.clientY;begin(card,startX,startY,true)}});
   card.addEventListener('contextmenu',e=>{if(active?.touch)e.preventDefault()});
   card.addEventListener('click',e=>{if(hold){e.preventDefault();hold=false}},true);
-  card.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')){const r=card.getBoundingClientRect();begin(card,r.left+r.width/2,r.top+50)}});
+  card.addEventListener('focusin',e=>{if(!active&&e.target.matches(':focus-visible')){const r=card.getBoundingClientRect();begin(card,r.left+r.width/2,r.top+50)}});
   card.addEventListener('focusout',stop)
  }
- w.addEventListener('pointerup',e=>{if(e.pointerType==='touch')stop()});
- w.addEventListener('pointercancel',stop);w.addEventListener('scroll',()=>{if(active?.touch)stop()},{passive:true});w.addEventListener('blur',stop)
+ w.addEventListener('pointerup',release);
+ w.addEventListener('pointercancel',release);w.addEventListener('scroll',()=>{if(active?.touch){finger=null;stop()}},{passive:true});w.addEventListener('blur',stop)
 
 })();
