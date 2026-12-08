@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://okyumi.github.io/research/">
+<title>Yumi Omori · Research</title>
+<meta name="description" content="Yumi Omori · Deep reinforcement learning at NYU Abu Dhabi.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="font" href="assets/inter.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/research.css">
+<script defer src="assets/research.js"></script>
+</head>
+<body>
+<div class="shell">
+<header class="site-header">
+<h1><a class="wordmark" href="/home/">Yumi Omori</a></h1>
+<nav class="main-nav" aria-label="Main navigation"><a href="./" aria-current="page">Research</a><a id="personal" href="https://okyumi.github.io/personal/hello/">Personal</a></nav>
+</header>
+</div>
+<main>
+<div class="intro">
+<img class="portrait" alt="A red fox stretching in the snow" src="assets/yumi.jpg" width="460" height="460">
+<div class="intro-text">
+<p>I’m a research fellow at <a href="https://nyuad.nyu.edu/en/">NYU Abu Dhabi</a>, where I earned my B.S. in Computer Science. Since graduating, I’ve had the pleasure of working with Professor <a href="https://sites.google.com/nyu.edu/keithross/">Keith Ross</a> on <a href="game/" title="Play against a learning agent">deep reinforcement learning</a>. It is fun.</p>
+</div>
+</div>
+<section aria-labelledby="publications">
+<h2 id="publications">Here are my works.</h2>
+<article>
+<button class="figure" aria-label="View details for Should We Ever Prefer Decision Transformer for Offline Reinforcement Learning?" data-caption="Figure 1 · PickPlaceCan and Lift in Robosuite."><img alt="Robosuite PickPlaceCan and Lift image sequences" src="assets/dt-detail.png" data-full="assets/dt-fig1.png"></button>
+<div class="entry"><h3><button class="show" aria-haspopup="dialog">Should We Ever Prefer Decision Transformer for Offline Reinforcement Learning?</button></h3>
+<div class="line"><p class="summary">Filtered behavior cloning beat Decision Transformer on 7 of 9 sparse D4RL datasets.</p><div class="resources"><a href="https://arxiv.org/pdf/2507.10174">PDF</a><a href="https://arxiv.org/abs/2507.10174">arXiv</a><button data-cite="offline">BibTeX</button></div></div>
+<template><div class="meta"><span class="venue">RLBrew Workshop · RLC 2025</span><a href="https://arxiv.org/pdf/2507.10174">PDF</a><a href="https://arxiv.org/abs/2507.10174">arXiv</a><button data-bib="offline">BibTeX</button></div>
+<p class="authors"><strong>Yumi Omori*</strong>, Zixuan Dong*, Keith W. Ross</p><p class="finding">We discarded low-return trajectories and trained a small multilayer perceptron to imitate the rest. It outperformed Decision Transformer on seven of nine D4RL datasets with sparse rewards and on both Robomimic datasets we tested.</p></template></div></article>
+<article>
+<button class="figure" aria-label="View details for Minimal Ingredients for Reward Assignment from Expert Demonstrations" data-caption="Figure 1 · Aggregate D4RL performance as the number of expert demonstrations increases."><img alt="Offline performance as the number of demonstrations increases" src="assets/reward-fig1.png"></button>
+<div class="entry"><h3><button class="show" aria-haspopup="dialog">Minimal Ingredients for Reward Assignment from Expert Demonstrations</button></h3>
+<div class="line"><p class="summary">State matching often sufficed offline. Online, timing mattered.</p><div class="resources"><a href="https://rlj.cs.umass.edu/2026/papers/Paper86.pdf">PDF</a><a href="https://arxiv.org/abs/2506.06793">arXiv</a><a href="https://github.com/Konokiii/Minimalist_RL_Reward">Code</a><button data-cite="reward">BibTeX</button></div></div>
+<template><div class="meta"><span class="venue">RLC 2026 <a class="prize" href="https://rl-conference.cc/2026/RLC2026Awards.html" title="Outstanding Paper Award in Scientific Understanding">Outstanding Paper Award</a></span><a href="https://rlj.org/papers/dong2026minimal">Journal</a><a href="https://arxiv.org/abs/2506.06793">arXiv</a><a href="https://rlj.cs.umass.edu/2026/papers/Paper86.pdf">PDF</a><a href="https://github.com/Konokiii/Minimalist_RL_Reward">Code</a><button data-bib="reward">BibTeX</button></div>
+<p class="authors">Zixuan Dong*, <strong>Yumi Omori*</strong>, Keith W. Ross</p><p class="finding">Across 32 benchmarks, we studied how to turn expert demonstrations into rewards. Distance to the nearest expert state often worked well offline. When the agent learned online or had several demonstrations to choose from, matching the right stage of a demonstration mattered more.</p></template></div></article>
+<article>
+<button class="figure" aria-label="View details for Decomposed Contrastive Critics for Continual Reinforcement Learning" data-caption="Figure 1 · The critic retains a shared representation and resets its task-specific branch for each new task."><img alt="Shared and task-specific branches of the decomposed contrastive critic" src="assets/dcc-method.png"></button>
+<div class="entry"><h3><button class="show" aria-haspopup="dialog">Decomposed Contrastive Critics for Continual Reinforcement Learning</button></h3>
+<div class="line"><p class="summary">Sharing some critic features and resetting others improved transfer.</p><div class="resources"><a href="https://openreview.net/forum?id=65n0NStQUi">OpenReview</a><button data-cite="continual">BibTeX</button></div></div>
+<template><div class="meta"><span class="venue">Continual RL Workshop · RLC 2026</span><a href="https://openreview.net/forum?id=65n0NStQUi">OpenReview</a><button data-bib="continual">BibTeX</button></div>
+<p class="authors"><strong>Yumi Omori*</strong>, Zixuan Dong*, Aadim Nepal, Ashok Timsina, Keith W. Ross</p><p class="finding">We split the critic’s representation into two parts. One persists across tasks, and the other starts fresh. Across ten manipulation tasks, this raised the average best success rate from 84.1% for the strongest contrastive baseline to 87.3%.</p></template></div></article>
+<article>
+<button class="figure" aria-label="View details for Representational Manifold Hypothesis Enables Sample-Efficient Online Contrastive Reinforcement Learning" data-caption="Figure 3 · Learning curves with and without NRC2Reg across maze and manipulation tasks."><img alt="Learning curves for contrastive RL with and without NRC2Reg" src="assets/nrc-fig3.png"></button>
+<div class="entry"><h3><button class="show" aria-haspopup="dialog">Representational Manifold Hypothesis Enables Sample-Efficient Online Contrastive Reinforcement Learning</button></h3>
+<div class="line"><p class="summary">NRC2Reg improved sample efficiency in all seven settings we tested.</p><div class="resources"><span class="review">Under review</span></div></div>
+<template><div class="meta"><span class="venue">Under review</span></div>
+<p class="authors">Zixuan Dong*, <strong>Yumi Omori*</strong>, Aadim Nepal, Keith W. Ross</p><p class="finding">We encouraged intermediate features to align with the output layer’s row space, leaving their effective dimension free to change during training. The agent learned more efficiently in all seven combinations of environment and network depth, and its final performance improved in six.</p></template></div></article>
+</section></main>
+<dialog aria-labelledby="detail-heading"><div class="inside"><div class="tools"><h2 id="detail-heading">Figure</h2><button class="close" aria-label="Close dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div><div id="detail"></div><button id="copy">Copy BibTeX</button></div></dialog>
+</body></html>

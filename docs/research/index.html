@@ -3,88 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Research · Yumi Omori</title>
-<meta name="description" content="I&#39;m doing research in Deep Reinforcement Learning.">
 <link rel="canonical" href="https://okyumi.github.io/research/">
-<meta name="theme-color" content="#ffffff">
-<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../assets/site.css">
-<script>document.documentElement.classList.add('js')</script>
-<script defer src="../assets/site.js"></script>
-<script defer src="../assets/dino-core.js"></script>
-<script defer src="../assets/dino.js"></script>
+<title>Yumi Omori · Research</title>
+<meta name="description" content="Yumi Omori · Deep reinforcement learning at NYU Abu Dhabi.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="font" href="assets/inter.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/research.css">
+<script defer src="assets/research.js"></script>
 </head>
-<body class="research-page"><a class="skip-link" href="#main">Skip to content</a>
+<body>
 <div class="shell">
 <header class="site-header">
-<a class="wordmark" href="../">Yumi Omori</a>
-<nav class="main-nav" aria-label="Main navigation">
-<a href="../research/" aria-current="page">Research</a>
-<a href="../personal/hello/" data-personal-gate data-personal-direct="../personal/">Personal</a>
-</nav>
+<h1><a class="wordmark" href="/home/">Yumi Omori</a></h1>
+<nav class="main-nav" aria-label="Main navigation"><a href="./" aria-current="page">Research</a><a id="personal" href="https://okyumi.github.io/personal/hello/">Personal</a></nav>
 </header>
-<main id="main">
-<div class="research-hero">
-<div><h1 class="sr-only">Research</h1><p class="lede">Hi, I&#39;m Yumi. I&#39;m doing research in <span class="nowrap"><button type="button" class="pop-link is-mid is-phrase" data-say="In most of my past work, I focused on sparse-reward settings." aria-describedby="say-field">Deep Reinforcement Learning</button>.</span> Reinforcement Learning is fun.</p><div hidden><span id="say-field">In most of my past work, I focused on sparse-reward settings.</span></div>
-<h2 class="works-heading" id="works-heading">Here are my works:<span class="works-caret" aria-hidden="true"></span></h2></div>
-<img class="profile" src="https://avatars.githubusercontent.com/u/118834385?v=4" alt="Yumi Omori" width="148" height="148" decoding="async">
 </div>
-
-<section class="arena" id="dino-arena" aria-labelledby="arena-heading">
-<h2 class="sr-only" id="arena-heading">Dino arena</h2>
-<div class="arena-bar">
-<div class="arena-buttons">
-<button type="button" class="game-button" data-action="train" data-icon="play"><span class="icon" aria-hidden="true"></span><span class="label">Start training</span></button>
-<button type="button" class="game-button" data-action="speed" data-icon="fast" aria-pressed="true"><span class="icon" aria-hidden="true"></span><span class="label">Fast-forward 3×</span></button>
-<button type="button" class="game-button" data-action="again" data-icon="play" hidden><span class="icon" aria-hidden="true"></span><span class="label">Train again</span></button>
-</div>
-<p class="arena-status" data-hud aria-hidden="true"></p>
-</div>
-<div class="arena-more">
-<div class="arena-toggles">
-<button type="button" class="game-button is-small game-toggle" data-icon="down" aria-expanded="false" aria-controls="score-box"><span class="icon" aria-hidden="true"></span>Score box</button>
-<button type="button" class="game-button is-small game-toggle" data-icon="down" aria-expanded="false" aria-controls="how-it-learns"><span class="icon" aria-hidden="true"></span>How it learns?</button>
-</div>
-<p class="arena-keys"><span class="keys-desktop"><kbd>Space</kbd> or <kbd>↑</kbd> jump <span aria-hidden="true">·</span> <kbd>↓</kbd> duck</span><span class="keys-touch">Tap to jump <span aria-hidden="true">·</span> swipe down to duck</span></p>
-</div>
-<div class="game-window score-box" id="score-box" hidden>
-<ol class="score-list" data-score-list aria-label="DQN attempts"></ol>
-</div>
-<div class="game-window learn-box" id="how-it-learns" hidden>
-<p class="learn-question" data-type>Are you familiar with RL?</p>
-<div class="learn-choices" role="group" aria-label="Are you familiar with RL?">
-<button type="button" class="learn-choice" data-answer="yes" aria-pressed="false" aria-controls="learn-yes"><span class="menu-hand" aria-hidden="true"></span>Yes</button>
-<button type="button" class="learn-choice" data-answer="no" aria-pressed="false" aria-controls="learn-no"><span class="menu-hand" aria-hidden="true"></span>No</button>
-</div>
-<div class="learn-answer" id="learn-yes" hidden><p data-type>Well, then you should be very familiar with classic DQN, and I’m pretty sure you don’t need any further explanation.</p></div>
-<div class="learn-answer learn-primer" id="learn-no" hidden>
-<p>In reinforcement learning, an agent learns by trial and error. At each step <span class="tex">t</span> it sees a state <span class="tex">s_t</span>, takes an action <span class="tex">a_t</span>, and gets back a reward <span class="tex">r_t</span> and the next state <span class="tex">s_{t+1}</span>. It is looking for a policy <span class="tex">\pi(a \mid s)</span> that maximizes the expected return, the discounted sum of future rewards:</p>
-<div class="tex is-display">G_t = \sum_{k=0}^{\infty} \gamma^k\, r_{t+k}, \qquad 0 \le \gamma &lt; 1.</div>
-<p>The action value <span class="tex">Q^\pi(s, a) = \mathbb{E}_\pi[\, G_t \mid s_t = s,\ a_t = a \,]</span> is the return you can expect after taking <span class="tex">a</span> in <span class="tex">s</span> and following <span class="tex">\pi</span> from then on. The best one, <span class="tex">Q^*</span>, satisfies the Bellman optimality equation</p>
-<div class="tex is-display">Q^*(s, a) = \mathbb{E}\Big[\, r + \gamma \max_{a'} Q^*(s', a') \Bigm| s, a \Big],</div>
-<p>and once you know it, acting well is easy: take <span class="tex">\arg\max_a Q^*(s, a)</span>.</p>
-<p>DQN approximates <span class="tex">Q^*</span> with a neural network <span class="tex">Q_\theta</span>. It keeps its transitions <span class="tex">(s, a, r, s')</span> in a replay buffer <span class="tex">\mathcal{D}</span> and trains on random batches from it, pulling <span class="tex">Q_\theta</span> toward a target <span class="tex">y</span> computed by an older copy of itself, <span class="tex">Q_{\theta^-}</span>:</p>
-<div class="tex is-display">y = r + \gamma \max_{a'} Q_{\theta^-}(s', a'),</div>
-<div class="tex is-display">\mathcal{L}(\theta) = \mathbb{E}_{(s, a, r, s') \sim \mathcal{D}} \big[ (y - Q_\theta(s, a))^2 \big].</div>
-<p>To keep exploring, it acts <span class="no-break"><span class="tex">\varepsilon</span>-greedily</span>: a random action with probability <span class="tex">\varepsilon</span>, otherwise the action with the highest <span class="tex">Q_\theta</span>, and <span class="tex">\varepsilon</span> shrinks as it learns.</p>
+<main>
+<div class="intro">
+<img class="portrait" alt="A red fox stretching in the snow" src="assets/yumi.jpg" width="460" height="460">
+<div class="intro-text">
+<p>I’m a research fellow at <a href="https://nyuad.nyu.edu/en/">NYU Abu Dhabi</a>, where I earned my B.S. in Computer Science. Since graduating, I’ve had the pleasure of working with Professor <a href="https://sites.google.com/nyu.edu/keithross/">Keith Ross</a> on <a href="game/" title="Play against a learning agent">deep reinforcement learning</a>. It is fun.</p>
 </div>
 </div>
-<div class="arena-board">
-<div class="arena-row is-you">
-<p class="row-head" aria-hidden="true"><span class="row-name">you</span><span class="row-hi">HI <span data-player-hi>00000</span></span><span class="row-score" data-player-score>00000</span></p>
-<canvas class="arena-canvas" tabindex="0" aria-label="Dino game, your row. Press Space or the up arrow to jump and the down arrow to duck." aria-describedby="arena-status"></canvas>
-<p class="lane-prompt" data-player-prompt aria-hidden="true"></p>
-</div>
-<ol class="arena-attempts" data-attempts aria-label="DQN agent attempts"></ol>
-</div>
-<p class="sr-only" id="arena-status" role="status"></p>
-</section>
-<nav class="side-door" aria-label="Personal">
-<a class="personal-choice" href="../personal/hello/" data-personal-gate data-personal-direct="../personal/">go to Yumi’s personal</a>
-</nav>
-</main>
-<div class="site-footer"></div>
-</div></body></html>
+<section aria-labelledby="publications">
+<h2 id="publications">Here are my works.</h2>
+<article>
+<button class="figure" aria-label="View details for Should We Ever Prefer Decision Transformer for Offline Reinforcement Learning?" data-caption="Figure 1 · PickPlaceCan and Lift in Robosuite."><img alt="Robosuite PickPlaceCan and Lift image sequences" src="assets/dt-detail.png" data-full="assets/dt-fig1.png"></button>
+<div class="entry"><h3><button class="show" aria-haspopup="dialog">Should We Ever Prefer Decision Transformer for Offline Reinforcement Learning?</button></h3>
+<div class="line"><p class="summary">Filtered behavior cloning beat Decision Transformer on 7 of 9 sparse D4RL datasets.</p><div class="resources"><a href="https://arxiv.org/pdf/2507.10174">PDF</a><a href="https://arxiv.org/abs/2507.10174">arXiv</a><button data-cite="offline">BibTeX</button></div></div>
+<template><div class="meta"><span class="venue">RLBrew Workshop · RLC 2025</span><a href="https://arxiv.org/pdf/2507.10174">PDF</a><a href="https://arxiv.org/abs/2507.10174">arXiv</a><button data-bib="offline">BibTeX</button></div>
+<p class="authors"><strong>Yumi Omori*</strong>, Zixuan Dong*, Keith W. Ross</p><p class="finding">We discarded low-return trajectories and trained a small multilayer perceptron to imitate the rest. It outperformed Decision Transformer on seven of nine D4RL datasets with sparse rewards and on both Robomimic datasets we tested.</p></template></div></article>
+<article>
+<button class="figure" aria-label="View details for Minimal Ingredients for Reward Assignment from Expert Demonstrations" data-caption="Figure 1 · Aggregate D4RL performance as the number of expert demonstrations increases."><img alt="Offline performance as the number of demonstrations increases" src="assets/reward-fig1.png"></button>
+<div class="entry"><h3><button class="show" aria-haspopup="dialog">Minimal Ingredients for Reward Assignment from Expert Demonstrations</button></h3>
+<div class="line"><p class="summary">State matching often sufficed offline. Online, timing mattered.</p><div class="resources"><a href="https://rlj.cs.umass.edu/2026/papers/Paper86.pdf">PDF</a><a href="https://arxiv.org/abs/2506.06793">arXiv</a><a href="https://github.com/Konokiii/Minimalist_RL_Reward">Code</a><button data-cite="reward">BibTeX</button></div></div>
+<template><div class="meta"><span class="venue">RLC 2026 <a class="prize" href="https://rl-conference.cc/2026/RLC2026Awards.html" title="Outstanding Paper Award in Scientific Understanding">Outstanding Paper Award</a></span><a href="https://rlj.org/papers/dong2026minimal">Journal</a><a href="https://arxiv.org/abs/2506.06793">arXiv</a><a href="https://rlj.cs.umass.edu/2026/papers/Paper86.pdf">PDF</a><a href="https://github.com/Konokiii/Minimalist_RL_Reward">Code</a><button data-bib="reward">BibTeX</button></div>
+<p class="authors">Zixuan Dong*, <strong>Yumi Omori*</strong>, Keith W. Ross</p><p class="finding">Across 32 benchmarks, we studied how to turn expert demonstrations into rewards. Distance to the nearest expert state often worked well offline. When the agent learned online or had several demonstrations to choose from, matching the right stage of a demonstration mattered more.</p></template></div></article>
+<article>
+<button class="figure" aria-label="View details for Decomposed Contrastive Critics for Continual Reinforcement Learning" data-caption="Figure 1 · The critic retains a shared representation and resets its task-specific branch for each new task."><img alt="Shared and task-specific branches of the decomposed contrastive critic" src="assets/dcc-method.png"></button>
+<div class="entry"><h3><button class="show" aria-haspopup="dialog">Decomposed Contrastive Critics for Continual Reinforcement Learning</button></h3>
+<div class="line"><p class="summary">Sharing some critic features and resetting others improved transfer.</p><div class="resources"><a href="https://openreview.net/forum?id=65n0NStQUi">OpenReview</a><button data-cite="continual">BibTeX</button></div></div>
+<template><div class="meta"><span class="venue">Continual RL Workshop · RLC 2026</span><a href="https://openreview.net/forum?id=65n0NStQUi">OpenReview</a><button data-bib="continual">BibTeX</button></div>
+<p class="authors"><strong>Yumi Omori*</strong>, Zixuan Dong*, Aadim Nepal, Ashok Timsina, Keith W. Ross</p><p class="finding">We split the critic’s representation into two parts. One persists across tasks, and the other starts fresh. Across ten manipulation tasks, this raised the average best success rate from 84.1% for the strongest contrastive baseline to 87.3%.</p></template></div></article>
+<article>
+<button class="figure" aria-label="View details for Representational Manifold Hypothesis Enables Sample-Efficient Online Contrastive Reinforcement Learning" data-caption="Figure 3 · Learning curves with and without NRC2Reg across maze and manipulation tasks."><img alt="Learning curves for contrastive RL with and without NRC2Reg" src="assets/nrc-fig3.png"></button>
+<div class="entry"><h3><button class="show" aria-haspopup="dialog">Representational Manifold Hypothesis Enables Sample-Efficient Online Contrastive Reinforcement Learning</button></h3>
+<div class="line"><p class="summary">NRC2Reg improved sample efficiency in all seven settings we tested.</p><div class="resources"><span class="review">Under review</span></div></div>
+<template><div class="meta"><span class="venue">Under review</span></div>
+<p class="authors">Zixuan Dong*, <strong>Yumi Omori*</strong>, Aadim Nepal, Keith W. Ross</p><p class="finding">We encouraged intermediate features to align with the output layer’s row space, leaving their effective dimension free to change during training. The agent learned more efficiently in all seven combinations of environment and network depth, and its final performance improved in six.</p></template></div></article>
+</section></main>
+<dialog aria-labelledby="detail-heading"><div class="inside"><div class="tools"><h2 id="detail-heading">Figure</h2><button class="close" aria-label="Close dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button></div><div id="detail"></div><button id="copy">Copy BibTeX</button></div></dialog>
+</body></html>

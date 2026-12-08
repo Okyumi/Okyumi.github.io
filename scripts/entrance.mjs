@@ -28,17 +28,17 @@ ${fontLinks(detour ? ['mono', 'display'] : ['mono'], '  ')}${detour ? `
   <script src="${base}assets/site.js" defer></script>
 </head>`;
 
-  await write('index.html', pageHead({
+  await write('home/index.html', pageHead({
     title: site.name,
     description: `${site.name}: research in deep reinforcement learning, and a personal blog.`,
-    base: '', canonical: '/'
+    base: '../', canonical: '/home/'
   }) + `
 <body class="cover-page game-cursor">
   <main class="cover">
     <h1 class="sr-only">${esc(site.name)}</h1>
     <nav class="cover-choices" aria-label="Personal or Research">
-      <a class="cover-link cover-personal" href="personal/hello/" data-personal-gate data-personal-direct="personal/">Personal</a>
-      <a class="cover-link cover-research" href="research/">Research</a>
+      <a class="cover-link cover-personal" href="../personal/hello/" data-personal-gate data-personal-direct="../personal/">Personal</a>
+      <a class="cover-link cover-research" href="../research/">Research</a>
       <span class="menu-hand" aria-hidden="true">${menuHand}</span>
     </nav>
   </main>

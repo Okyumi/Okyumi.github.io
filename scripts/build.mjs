@@ -5,14 +5,14 @@ import {marked} from './vendor/marked.mjs';
 import {parsePost, firstPublishedDate} from './post-metadata.mjs';
 import {readingList, bookCategories} from './reading-list.mjs';
 import {writeEntrance} from './entrance.mjs';
-import {arenaHTML} from './arena.mjs';
+
 import {arrow, hand, icons, pointDown, toPNG, toSVG} from './pixel-art.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'docs');
 const read = async p => fs.readFile(path.join(root, p), 'utf8');
 const site = JSON.parse(await read('content/site.json'));
-const papers = JSON.parse(await read('content/papers.json'));
+
 const bookYears = readingList(JSON.parse(await read('content/books.json')));
 const catalogueCount = bookYears.reduce((n, y) => n + y.books.length, 0);
 const travelSource = await read('content/travel.html');
@@ -152,38 +152,13 @@ ${[['writing', 'personal/'], ['reading', 'read/'], ['travel', 'travel/'], ['game
 
 await writeEntrance({write, site, esc, menuHand, fontLinks});
 
-/* Research. */
-const paperHTML = papers.map(p => `<li class="paper-item"><div>
-<h3>${esc(p.title)}</h3>
-${p.authors ? `<p class="paper-authors">${esc(p.authors)}</p>` : ''}
-${p.venue ? `<p>${esc(p.venue)}</p>` : ''}
-${p.url ? `<p class="paper-links"><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Paper <span aria-hidden="true">↗</span></a></p>` : ''}
-</div></li>`).join('\n');
-// The research field pops like the words on Personal, and its window says what most of the work is about.
-const field = 'Deep Reinforcement Learning';
-const fieldSay = 'In most of my past work, I focused on sparse-reward settings.';
-const fieldIntro = esc(site.introduction).replace(`${field}.`, `<span class="nowrap"><button type="button" class="pop-link is-mid is-phrase" data-say="${esc(fieldSay)}" aria-describedby="say-field">${field}</button>.</span>`);
-const fieldSayHTML = fieldIntro.includes('data-say') ? `<div hidden><span id="say-field">${esc(fieldSay)}</span></div>` : '';
-const arenaHead = `<script defer src="../assets/dino-core.js"></script>
-<script defer src="../assets/dino.js"></script>`;
-await write('research/index.html', head({title: 'Research · Yumi Omori', description: site.introduction, base: '../', canonical: '/research/', extra: arenaHead}) + `
-<body class="research-page"><a class="skip-link" href="#main">Skip to content</a>
-<div class="shell">
-${header('research', '../', true)}
-<main id="main">
-<div class="research-hero">
-<div>${pageTitle('Research')}<p class="lede">${esc(site.title)} ${fieldIntro} ${esc(site.note)}</p>${fieldSayHTML}
-<h2 class="works-heading" id="works-heading">Here are my works:${papers.length ? '' : '<span class="works-caret" aria-hidden="true"></span>'}</h2></div>
-<img class="profile" src="${esc(site.photo)}" alt="Yumi Omori" width="148" height="148" decoding="async">
-</div>
-${papers.length ? `<section class="papers" aria-labelledby="works-heading">\n<ol class="paper-list">\n${paperHTML}\n</ol>\n</section>` : ''}
-${arenaHTML}
-<nav class="side-door" aria-label="Personal">
-<a class="personal-choice" href="../personal/hello/" data-personal-gate data-personal-direct="../personal/">go to Yumi’s personal</a>
-</nav>
-</main>
-${footer}
-</div></body></html>`);
+// The standalone research page and game are copied from public/research/.
+await write('index.html', `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Yumi Omori · Research</title>
+<link rel="canonical" href="https://okyumi.github.io/research/">
+<script>location.replace('/research/' + location.search + location.hash)</script>
+<meta http-equiv="refresh" content="0;url=/research/"></head>
+<body><a href="/research/">Research</a></body></html>`);
 
 /* Personal: the blog, grouped by month. */
 const months = [...new Set(posts.map(p => p.date.slice(0, 7)))];
@@ -403,5 +378,5 @@ await write('404.html', head({title: 'Page not found · Yumi Omori', description
 
 await write('.nojekyll', '');
 await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site.origin}/sitemap.xml\n`);
-await write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ['/', '/research/', '/personal/', '/travel/', '/read/', '/games/', ...posts.map(p => '/' + href(p))].map(p => `<url><loc>${esc(site.origin + p)}</loc></url>`).join('') + '</urlset>');
-console.log(`Built entrance, research (with the Dino arena), personal, travel, reading, games, 404 and ${posts.length} complete articles in docs/.`);
+await write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ['/home/', '/research/', '/personal/', '/travel/', '/read/', '/games/', ...posts.map(p => '/' + href(p))].map(p => `<url><loc>${esc(site.origin + p)}</loc></url>`).join('') + '</urlset>');
+console.log(`Built entrance, research and separate Dino arena, personal, travel, reading, games, 404 and ${posts.length} complete articles in docs/.`);

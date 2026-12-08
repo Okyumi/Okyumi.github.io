@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>Dino Arena · Yumi Omori</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="../assets/game.css">
+<script>document.documentElement.classList.add('js')</script>
+<script defer src="/assets/site.js"></script>
+<script defer src="/assets/dino-core.js"></script>
+<script defer src="/assets/dino.js"></script>
+</head>
+<body class="research-page"><main class="shell">
+<nav><a href="../">Back to research</a></nav>
+<h1>Dino Arena</h1>
+<p class="info">You play on the top row. A deep Q-network learns the same game below.</p>
+<section class="arena" id="dino-arena" aria-labelledby="arena-heading">
+<h2 class="sr-only" id="arena-heading">Dino arena</h2>
+<div class="arena-bar">
+<div class="arena-buttons">
+<button type="button" class="game-button" data-action="train" data-icon="play"><span class="icon" aria-hidden="true"></span><span class="label">Start training</span></button>
+<button type="button" class="game-button" data-action="speed" data-icon="fast" aria-pressed="true"><span class="icon" aria-hidden="true"></span><span class="label">Fast-forward 3×</span></button>
+<button type="button" class="game-button" data-action="again" data-icon="play" hidden><span class="icon" aria-hidden="true"></span><span class="label">Train again</span></button>
+</div>
+<p class="arena-status" data-hud aria-hidden="true"></p>
+</div>
+<div class="arena-more">
+<div class="arena-toggles">
+<button type="button" class="game-button is-small game-toggle" data-icon="down" aria-expanded="false" aria-controls="score-box"><span class="icon" aria-hidden="true"></span>Score box</button>
+<button type="button" class="game-button is-small game-toggle" data-icon="down" aria-expanded="false" aria-controls="how-it-learns"><span class="icon" aria-hidden="true"></span>How does it learn?</button>
+</div>
+<p class="arena-keys"><span class="keys-desktop"><kbd>Space</kbd> or <kbd>↑</kbd> jump <span aria-hidden="true">·</span> <kbd>↓</kbd> duck</span><span class="keys-touch">Tap to jump <span aria-hidden="true">·</span> swipe down to duck</span></p>
+</div>
+<div class="game-window score-box" id="score-box" hidden>
+<ol class="score-list" data-score-list aria-label="DQN attempts"></ol>
+</div>
+<div class="game-window learn-box" id="how-it-learns" hidden>
+<p class="learn-question" data-type>Are you familiar with RL?</p>
+<div class="learn-choices" role="group" aria-label="Are you familiar with RL?">
+<button type="button" class="learn-choice" data-answer="yes" aria-pressed="false" aria-controls="learn-yes"><span class="menu-hand" aria-hidden="true"></span>Yes</button>
+<button type="button" class="learn-choice" data-answer="no" aria-pressed="false" aria-controls="learn-no"><span class="menu-hand" aria-hidden="true"></span>No</button>
+</div>
+<div class="learn-answer" id="learn-yes" hidden><p data-type>Well, then you should be very familiar with classic DQN, and I’m pretty sure you don’t need any further explanation.</p></div>
+<div class="learn-answer learn-primer" id="learn-no" hidden>
+<p>In reinforcement learning, an agent learns by trial and error. At each step <span class="tex">t</span> it sees a state <span class="tex">s_t</span>, takes an action <span class="tex">a_t</span>, and gets back a reward <span class="tex">r_t</span> and the next state <span class="tex">s_{t+1}</span>. It is looking for a policy <span class="tex">\pi(a \mid s)</span> that maximizes the expected return, the discounted sum of future rewards:</p>
+<div class="tex is-display">G_t = \sum_{k=0}^{\infty} \gamma^k\, r_{t+k}, \qquad 0 \le \gamma &lt; 1.</div>
+<p>The action value <span class="tex">Q^\pi(s, a) = \mathbb{E}_\pi[\, G_t \mid s_t = s,\ a_t = a \,]</span> is the return you can expect after taking <span class="tex">a</span> in <span class="tex">s</span> and following <span class="tex">\pi</span> from then on. The best one, <span class="tex">Q^*</span>, satisfies the Bellman optimality equation</p>
+<div class="tex is-display">Q^*(s, a) = \mathbb{E}\Big[\, r + \gamma \max_{a'} Q^*(s', a') \Bigm| s, a \Big],</div>
+<p>and once you know it, acting well is easy: take <span class="tex">\arg\max_a Q^*(s, a)</span>.</p>
+<p>DQN approximates <span class="tex">Q^*</span> with a neural network <span class="tex">Q_\theta</span>. It keeps its transitions <span class="tex">(s, a, r, s')</span> in a replay buffer <span class="tex">\mathcal{D}</span> and trains on random batches from it, pulling <span class="tex">Q_\theta</span> toward a target <span class="tex">y</span> computed by an older copy of itself, <span class="tex">Q_{\theta^-}</span>:</p>
+<div class="tex is-display">y = r + \gamma \max_{a'} Q_{\theta^-}(s', a'),</div>
+<div class="tex is-display">\mathcal{L}(\theta) = \mathbb{E}_{(s, a, r, s') \sim \mathcal{D}} \big[ (y - Q_\theta(s, a))^2 \big].</div>
+<p>To keep exploring, it acts <span class="no-break"><span class="tex">\varepsilon</span>-greedily</span>: a random action with probability <span class="tex">\varepsilon</span>, otherwise the action with the highest <span class="tex">Q_\theta</span>, and <span class="tex">\varepsilon</span> shrinks as it learns.</p>
+</div>
+</div>
+<div class="arena-board">
+<div class="arena-row is-you">
+<p class="row-head" aria-hidden="true"><span class="row-name">you</span><span class="row-hi">HI <span data-player-hi>00000</span></span><span class="row-score" data-player-score>00000</span></p>
+<canvas class="arena-canvas" tabindex="0" aria-label="Dino game, your row. Press Space or the up arrow to jump and the down arrow to duck." aria-describedby="arena-status"></canvas>
+<p class="lane-prompt" data-player-prompt aria-hidden="true"></p>
+</div>
+<ol class="arena-attempts" data-attempts aria-label="DQN agent attempts"></ol>
+</div>
+<p class="sr-only" id="arena-status" role="status"></p>
+</section>
+</main></body></html>
