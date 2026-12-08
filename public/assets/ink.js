@@ -81,7 +81,7 @@
   layers=layers.filter(a=>!a.end||t-a.end<3200);
   for(let k=3;k<buf.length;k+=4)buf[k]=0;
   for(const a of layers){
-   const age=((a.end||t)-a.t)/1000;if(age<=0)continue;
+   const age=Math.max(0,((a.end||t)-a.t)/1000);
    if(age>.38){hint.style.opacity=0;if(a.touch&&!a.end)hold=true}
    const elapsed=a.end?(t-a.end)/3200:0;
    const dry=elapsed*elapsed*(3-2*elapsed);
@@ -89,7 +89,21 @@
    const fade=(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
    const X=a.x*scale,Y=a.y*scale;
    const max=Math.min(W,H)*.75;
-   const r=reduced.matches?15*scale:scale*(13+8*elapsed)+max*(1-Math.exp(-age*.088));
+   const far=Math.hypot(Math.max(X,W-X),Math.max(Y,H-Y));
+   const r=reduced.matches?15*scale:scale*(13+8*elapsed)+max*(1-Math.exp(-age*.088))+Math.hypot(W,H)*.006*age*age;
+   if(!a.end && !reduced.matches){
+    a.radius=r;
+    if(r>far+125*1.34+r*.009){
+     // Start the opposite pass only after even the slowest fibres have filled.
+     a.x=w.innerWidth/2;a.y=w.innerHeight/2;a.reverse=!a.reverse;
+     a.cycling=true;a.t=t+600;layers=[a];
+    }
+   }
+   if(a.cycling && (age===0||a.t>t)){
+    for(let k=3;k<buf.length;k+=4)buf[k]=a.reverse?255*fade:0;
+    continue;
+   }
+   if(a.reverse)for(let k=3;k<buf.length;k+=4)buf[k]=255*fade;
    const spread=r*1.92,edge=1.1+r*.009;
    const x0=Math.max(0,Math.floor(X-spread)),x1=Math.min(W,Math.ceil(X+spread));
    for(let y=Math.max(0,Math.floor(Y-spread));y<Math.min(H,Y+spread);y++){
@@ -101,12 +115,12 @@
      const grain=field[(i+W*37+17)%field.length]-1;
      const loss=pool*dry*r*(1.14+.42*(field[i]-1)+.14*grain);
      const opacity=Math.min(1,Math.max(0,.5+(depth-loss)/(edge+pool*dry*3)));
-     buf[k]=Math.max(buf[k],255*fade*opacity)
+     buf[k]=a.reverse?255*fade*(1-opacity):Math.max(buf[k],255*fade*opacity)
     }
    }
   }
   ctx.putImageData(image,0,0);
-  if(layers.some(a=>a.end||t-a.t<(reduced.matches?900:48000)))raf=requestAnimationFrame(draw)
+  if(layers.some(a=>a.end||!reduced.matches||t-a.t<900))raf=requestAnimationFrame(draw)
  }
  let movedAt=0;
  function clearInk(){
@@ -132,7 +146,13 @@
   if(e.target.closest('.theme-dock, .theme-samples, .controls-hud')){stop();return}
   if(!movedAt){movedAt=now();w.setTimeout(()=>hint.style.opacity=0,1200)}
   if(!active||active.touch){begin(body,x,y);return}
-  const {x:ox,y:oy}=active,dist=Math.hypot(x-ox,y-oy);
+  const ox=active.px??active.x,oy=active.py??active.y,dist=Math.hypot(x-ox,y-oy);
+  const delta=Math.hypot(x-active.x,y-active.y)*scale;
+  const cell=Math.floor(y*scale)*canvas.width+Math.floor(x*scale);
+  const wet=delta*(1+((field[cell]??1)-1)*Math.min(.8,125/(delta+1)));
+  if(!reduced.matches && (active.cycling||wet<=(active.radius||0))){
+   active.px=x;active.py=y;return
+  }
   if(dist<3)return;
   const count=Math.ceil(dist/6);
   stop();
