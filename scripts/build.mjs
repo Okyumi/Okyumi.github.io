@@ -123,9 +123,9 @@ const head = ({title, description, base, canonical, fonts = ['mono'], math = fal
 ${fontLinks(fonts)}
 <link rel="stylesheet" href="${base}assets/site.css">
 ${canonical === '/404.html' ? '' : `<script>try{document.documentElement.dataset.d=localStorage.getItem('yumi-theme')||'blue'}catch{document.documentElement.dataset.d='blue'}</script>
-<link rel="stylesheet" href="${base}assets/themes.css?v=reader2">`}
+<link rel="stylesheet" href="${base}assets/themes.css?v=swatches3">`}
 <script>document.documentElement.classList.add('js')</script>
-<script defer src="${base}assets/site.js?v=reader2"></script>${math ? '\n' + mathHead : ''}${extra ? '\n' + extra : ''}
+<script defer src="${base}assets/site.js?v=swatches3"></script>${math ? '\n' + mathHead : ''}${extra ? '\n' + extra : ''}
 </head>`;
 // Preserve the original source, typeset the unambiguous plain-text expressions at build time.
 function readingHTML(post) {
