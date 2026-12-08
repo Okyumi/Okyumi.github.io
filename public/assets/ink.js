@@ -78,12 +78,12 @@
   const t=now();raf=0;
   if(t-last<30){raf=requestAnimationFrame(draw);return}last=t;
   const W=canvas.width,H=canvas.height,buf=image.data;
-  layers=layers.filter(a=>!a.end||t-a.end<3200);
+  layers=layers.filter(a=>!a.end||t-a.end<(a.edge?5200:3200));
   for(let k=3;k<buf.length;k+=4)buf[k]=0;
   for(const a of layers){
    const age=Math.max(0,((a.end||t)-a.t)/1000);
    if(age>.38){hint.style.opacity=0;if(a.touch&&!a.end)hold=true}
-   const elapsed=a.end?(t-a.end)/3200:0;
+   const elapsed=a.end?Math.max(0,(t-a.end-(a.edge?750:0))/(a.edge?4450:3200)):0;
    const dry=elapsed*(1.65-.65*elapsed);
    const pool=reduced.matches?0:Math.min(1,age/.45);
    const fade=(a.reverse&&a.end)?1-dry:(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
@@ -91,11 +91,11 @@
    const max=Math.min(W,H)*.75;
    const far=Math.hypot(Math.max(X,W-X),Math.max(Y,H-Y));
    const growth=age*.8;
-   const seed=a.touch?36:13;
+   const seed=a.seed??(a.touch?36:13);
    // A resting pointer spreads at a steady pace, without late acceleration.
    const spreadDistance=a.touch
     ? max*(1-Math.exp(-growth*.22))+Math.hypot(W,H)*.006*growth*growth
-    : Math.min(W,H)*.022*age;
+    : Math.min(W,H)*.025*age;
    const r=a.frozen??(reduced.matches?15*scale:scale*seed+spreadDistance);
    if(!a.end && !reduced.matches){
     a.radius=r;
@@ -163,6 +163,16 @@
   const delta=Math.hypot(x-active.x,y-active.y)*scale;
   const cell=Math.floor(y*scale)*canvas.width+Math.floor(x*scale);
   const wet=delta*(1+((field[cell]??1)-1)*Math.min(.8,125/(delta+1)));
+  const radius=active.radius||0;
+  if(!touch && !reduced.matches && radius>=60*scale && wet>=radius*.80 && wet<=radius+5*scale){
+   const reverse=active.reverse;
+   active.edge=true;
+   stop();
+   begin(body,x,y);
+   active.reverse=reverse;
+   active.seed=Math.max(16,Math.min(42,(radius-wet)/scale+15));
+   return
+  }
   if(!reduced.matches && wet<=(active.radius??(touch?36:13)*scale)){
    active.px=x;active.py=y;return
   }
