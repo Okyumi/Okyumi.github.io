@@ -126,7 +126,7 @@ ${canonical === '/404.html' ? '' : `<script>try{document.documentElement.dataset
 <link rel="stylesheet" href="${base}assets/themes.css?v=ink4">`}
 <script>document.documentElement.classList.add('js')</script>
 <script defer src="${base}assets/site.js?v=ink4"></script>
-${canonical==='/personal/' || canonical.startsWith('/blog/') ? `<script defer src="${base}assets/ink.js?v=contact6"></script>` : ''}${math ? '\n' + mathHead : ''}${extra ? '\n' + extra : ''}
+${canonical==='/personal/' || canonical.startsWith('/blog/') ? `<script defer src="${base}assets/ink.js?v=contact7"></script>` : ''}${math ? '\n' + mathHead : ''}${extra ? '\n' + extra : ''}
 </head>`;
 // Preserve the original source, typeset the unambiguous plain-text expressions at build time.
 function readingHTML(post) {
