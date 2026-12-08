@@ -304,6 +304,10 @@
     const turns = new WeakMap();
     const quoteFor = card => {
       const quotes = JSON.parse(card.dataset.quotes);
+      const last = turns.get(card);
+      let index = Math.floor(Math.random() * quotes.length);
+      if (quotes.length > 1 && index === last) index = (index + 1 + Math.floor(Math.random() * (quotes.length - 1))) % quotes.length;
+      turns.set(card, index);
       return `“${quotes[(turns.get(card) || 0) % quotes.length]}”`;
     };
     const linesFor = target => {
@@ -326,7 +330,7 @@
       say.hidden = false;
       typeLines(lines, perTick, tick); // every line is laid out in full from the first frame, so it can be placed now
       if (place(target) === false) { hideNow(); return; }
-      if (kind === 'quote') turns.set(target, (turns.get(target) || 0) + 1);
+
       box.style.animation = 'none';
       void box.offsetWidth;
       box.style.animation = '';
@@ -738,3 +742,31 @@
     if (binding) binding.run(event);
   });
 })();
+
+{
+  const tabs = document.querySelector('.personal-tabs');
+  if (tabs && document.documentElement.dataset.d) {
+    const picker = document.createElement('div');
+    picker.className = 'theme-picker';
+    picker.setAttribute('role', 'group');
+    picker.setAttribute('aria-label', 'Color theme');
+    function apply(key) {
+      document.documentElement.dataset.d = key;
+      for (const b of picker.children) b.setAttribute('aria-pressed', String(b.value === key));
+      document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).backgroundColor;
+    }
+    for (const [key,label] of Object.entries({paper:'Warm White',blue:'Deep Blue',mint:'Mint'})) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = key;
+      button.textContent = label;
+      button.onclick = () => {
+        apply(key);
+        try { localStorage.setItem('yumi-theme', key); } catch {}
+      };
+      picker.append(button);
+    }
+    tabs.after(picker);
+    apply(document.documentElement.dataset.d);
+  }
+}
