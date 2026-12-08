@@ -122,8 +122,10 @@ const head = ({title, description, base, canonical, fonts = ['mono'], math = fal
 <link rel="icon" type="image/svg+xml" href="${base}assets/favicon.svg">
 ${fontLinks(fonts)}
 <link rel="stylesheet" href="${base}assets/site.css">
+${canonical === '/404.html' ? '' : `<script>try{document.documentElement.dataset.d=localStorage.getItem('yumi-theme')||'paper'}catch{document.documentElement.dataset.d='paper'}</script>
+<link rel="stylesheet" href="${base}assets/themes.css">`}
 <script>document.documentElement.classList.add('js')</script>
-<script defer src="${base}assets/site.js"></script>${math ? '\n' + mathHead : ''}${extra ? '\n' + extra : ''}
+<script defer src="${base}assets/site.js?v=themes1"></script>${math ? '\n' + mathHead : ''}${extra ? '\n' + extra : ''}
 </head>`;
 const articleFonts = ['mono', 'text', 'title'];
 // Links in running text are bold blue words that pop out when you point at them (.pop-link in site.css).
