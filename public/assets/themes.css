@@ -103,15 +103,15 @@ html[data-d=blue] .reading-page .article-body{color:#f0f3ff}
   .reading-page .theme-picker{left:12px}
   .reading-page .theme-toggle{box-shadow:none}
 }
-.writing-top{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:40px;align-items:center;margin-top:46px}
+
+.writing-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center;margin-top:46px}
 .writing-top .personal-intro{margin:0}
-.theme-samples{display:grid;gap:3px;justify-items:start}
-.theme-samples span{font:500 12px var(--font-mono);color:var(--soft);margin-bottom:5px}
-.theme-samples button{display:flex;align-items:center;gap:8px;color:var(--ink);background:none;border:none;padding:4px 0;font:13px Inter,sans-serif;white-space:nowrap}
-.theme-samples button::before{content:"";width:14px;height:14px;border-radius:50%;background:#09194e;box-shadow:0 0 0 1px #8995a9;transition:transform .16s}
-.theme-samples [value=paper]::before{background:#fff9ef}
-.theme-samples [value=mint]::before{background:#a1e6c6}
-.theme-samples [aria-pressed=true]::before{outline:1px solid var(--ink);outline-offset:2px}
-.theme-samples [aria-pressed=true]{font-weight:650}
-.theme-samples button:hover::before{transform:scale(1.18)}
-@media(max-width:760px){.writing-top{display:block;margin-top:34px}.theme-samples{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:20px}.theme-samples span{width:100%;margin:0}.theme-samples button{font-size:12px;min-height:34px}}
+.theme-samples,.theme-dock .theme-picker:not([hidden]){display:flex;align-items:center;gap:5px;padding:5px;background:var(--paper);border:none;box-shadow:none;border-radius:30px}
+.theme-samples{justify-self:end}
+.theme-samples span{display:none}
+.theme-samples button,.theme-dock .theme-picker button{background:transparent;border:0;color:var(--soft);font:500 12px/1.4 Inter,Arial,sans-serif;padding:7px 12px;border-radius:24px;white-space:nowrap}
+.theme-samples button:hover,.theme-dock .theme-picker button:hover{color:var(--ink)}
+.theme-samples button[aria-pressed=true],.theme-dock .theme-picker button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+.theme-samples button:focus-visible,.theme-dock .theme-picker button:focus-visible{outline:1px dashed var(--ink);outline-offset:6px}
+@media(max-width:880px){.writing-top{display:block;margin-top:34px}.theme-samples{width:fit-content;margin:20px 0 0}}
+@media(max-width:380px){.theme-samples button,.theme-dock .theme-picker button{padding:7px 9px}}
