@@ -4,10 +4,11 @@
 <script>
 const frame=document.querySelector('iframe');
 frame.onload=()=>{
- const d=frame.contentDocument;if(!d?.querySelector('.personal-page'))return;
+ const d=frame.contentDocument;if(!d?.querySelector('.personal-page,.reading-page'))return;
  const w=frame.contentWindow,body=d.body,root=d.documentElement;
+ const reading=body.classList.contains('reading-page');
  const css=d.createElement('style');css.textContent=`
- html{background:var(--paper)}body.personal-page{isolation:isolate;min-height:100vh}
+ @view-transition{navigation:none} html{background:var(--paper)}body.personal-page,body.reading-page{isolation:isolate;min-height:100vh}
  #tide{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99999;mix-blend-mode:difference}
  .personal-page .timeline{background:transparent!important}
  .personal-page .post-card:before{transition:opacity .2s}
@@ -19,7 +20,7 @@ frame.onload=()=>{
  `;d.head.append(css);
  const canvas=d.createElement('canvas');canvas.id='tide';canvas.ariaHidden='true';body.append(canvas);
  const ctx=canvas.getContext('2d'),cards=[...d.querySelectorAll('.post-card')];
- const hint=d.createElement('div');hint.className='tide-hint';hint.textContent=w.matchMedia('(hover:hover)').matches?'Move to draw. Pause to let the ink spread.':'Hold a story.';body.append(hint);
+ const hint=d.createElement('div');hint.className='tide-hint';hint.textContent=w.matchMedia('(hover:hover)').matches?'Move to draw. Pause to let the ink spread.':'Hold a story.';if(!reading)body.append(hint);
  const reduced=w.matchMedia('(prefers-reduced-motion:reduce)');
  
  let layers=[],active=null,raf=0,last=0,hold=false,startX,startY;
@@ -87,7 +88,23 @@ frame.onload=()=>{
   if(layers.some(a=>a.end||t-a.t<(reduced.matches?900:48000)))raf=requestAnimationFrame(draw)
  }
  let movedAt=0;
+ function clearInk(){
+  cancelAnimationFrame(raf);raf=0;layers=[];active=null;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+ }
+ w.addEventListener('pagehide',clearInk);
+ if(reading){
+  d.addEventListener('selectionchange',()=>{if(!w.getSelection().isCollapsed)clearInk()});
+  w.addEventListener('scroll',clearInk,{passive:true});
+  d.addEventListener('pointerdown',e=>{
+   if(e.pointerType==='touch'&&e.target.closest('.article-body')&&!e.target.closest('a,button')){
+    startX=e.clientX;startY=e.clientY;begin(body,startX,startY,true)
+   }else clearInk()
+  });
+ }
+
  d.addEventListener('pointermove',e=>{
+  if(reading&&((e.buttons&&e.pointerType==='mouse')||!w.getSelection().isCollapsed)){clearInk();return}
   const x=e.clientX,y=e.clientY;
   if(e.pointerType==='touch'){if(Math.hypot(x-startX,y-startY)>10)stop();return}
   if(e.target.closest('.theme-dock, .theme-samples, .controls-hud')){stop();return}
