@@ -84,9 +84,18 @@
  ink.onclick=()=>{enabled=!enabled;updateInk();try{localStorage.setItem('yumi-ink',enabled?'on':'off')}catch{}};
  updateInk();
  w.addEventListener('resize',()=>{if(enabled)resize()});
- function stop(){if(active){const t=now();for(const part of layers)if(!part.end){part.end=t;part.frozen=part.radius}active=null;if(!raf)raf=requestAnimationFrame(draw)}}
+ let waiting=false,restTimer;
+ function rest(card,x,y,touch){
+  clearTimeout(restTimer);
+  restTimer=w.setTimeout(()=>{
+   if(!enabled||!waiting)return;
+   waiting=false;begin(card,x,y,touch)
+  },3000);
+ }
+ function stop(){clearTimeout(restTimer);if(active){const t=now();for(const part of layers)if(!part.end){part.end=t;part.frozen=part.radius}active=null;if(!raf)raf=requestAnimationFrame(draw)}}
  function begin(card,x,y,touch=false){
   if(!enabled||active?.card===card)return;
+  if(waiting){rest(card,x,y,touch);return}
   stop();active={card,x,y,t:now(),touch};
   layers.push(active);layers=layers.slice(-900);if(!raf)raf=requestAnimationFrame(draw)
  }
@@ -138,13 +147,14 @@
   if(full){
    inverted=!inverted;syncBase();
    const a=active;
-   active={card:a.card,x:a.px??a.x,y:a.py??a.y,t,touch:a.touch};
-   layers=[active];
+   active=null;layers=[];waiting=true;
+   rest(a.card,a.px??a.x,a.py??a.y,a.touch);
   }
   if(layers.some(a=>a.end||!reduced.matches||t-a.t<900))raf=requestAnimationFrame(draw)
  }
  let movedAt=0;
  function clearInk(){
+  clearTimeout(restTimer);if(!enabled)waiting=false;
   cancelAnimationFrame(raf);raf=0;layers=[];active=null;
   paintBase();
  }
