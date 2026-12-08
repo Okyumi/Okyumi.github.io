@@ -307,3 +307,20 @@ html.chat-open { overflow: hidden; }
   letter-spacing: normal;
 }
 .chat .chat-line, .chat .reply { font-size:15px; line-height:1.55 }
+
+.detour-page { --dialog-font:"Avenir Next","Segoe UI",system-ui,sans-serif }
+.detour-page .detour-shell {max-width:760px}
+.detour-copy,.detour-aside,.detour-choices a.personal-choice,.detour-choices a.research-choice {
+  font:400 clamp(16px,1.6vw,19px)/1.55 var(--dialog-font);
+  letter-spacing:-.01em;
+}
+.detour-copy {max-width:36rem}
+.detour-copy .wide-break {display:none}
+.detour-page .research-punchline {font:650 clamp(44px,10vw,84px)/1.1 var(--dialog-font);letter-spacing:-.055em}
+.detour-page .detour-choices{margin-top:40px;gap:16px;flex-wrap:wrap;align-items:baseline}
+.detour-choices a.research-choice{font-weight:600;min-height:0}
+.detour-page .detour-main{padding-bottom:56px}
+.chat .chat-name,.chat .chat-status {font-family:var(--dialog-font)}
+.detour-page .detour-formula{margin-bottom:24px}
+.detour-page .detour-choices a,.detour-page .detour-choices a:hover{text-decoration:none;border-bottom:none}
+.detour-page .research-choice span{font-size:1em}
