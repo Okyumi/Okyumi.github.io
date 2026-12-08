@@ -43,7 +43,7 @@ function openEntry(entry) {
   if (full.dataset.full) full.src = full.dataset.full;
   copy.hidden = true;
   copy.textContent = 'Copy BibTeX';
-  detail.replaceChildren(authors, note, meta, info.querySelector('.finding'), full, caption);
+  detail.replaceChildren(authors, ...(authors.textContent.includes('*') ? [note] : []), meta, info.querySelector('.finding'), full, caption);
   const bibButton = meta.querySelector('[data-bib]');
   if (bibButton) {
     const pre = document.createElement('pre');

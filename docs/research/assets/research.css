@@ -132,5 +132,5 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7fa;padding:1rem;
  .resources{gap:.25rem .84rem}
 }
 
-@media (min-width:601px){section[aria-labelledby="publications"]{margin-right:7.75rem} article h3{text-wrap:balance}}
-@media (min-width:861px){section[aria-labelledby="publications"]{margin-right:9.85rem}}
+@media (min-width:601px){main > section{margin-right:7.75rem} article h3{text-wrap:balance}}
+@media (min-width:861px){main > section{margin-right:9.85rem}}
