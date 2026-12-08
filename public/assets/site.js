@@ -769,7 +769,13 @@
     });
     dock.addEventListener('focusout', e => { if (!dock.contains(e.relatedTarget)) expand(false); });
     picker.setAttribute('aria-label', 'Color theme');
+    const samples = document.createElement('aside');
+    samples.className = 'theme-samples';
+    samples.innerHTML = '<span>Try a theme</span>';
+    let savedTheme = document.documentElement.dataset.d;
     function apply(key) {
+      savedTheme = key;
+      for (const b of samples.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === key));
       document.documentElement.dataset.d = key;
       for (const b of picker.children) b.setAttribute('aria-pressed', String(b.value === key));
       toggle.setAttribute("aria-label", "Theme: " + picker.querySelector("[aria-pressed=true]").textContent + ". Change theme");
@@ -786,6 +792,23 @@
         try { localStorage.setItem('yumi-theme', key); } catch {}
       };
       picker.append(button);
+      const swatch = button.cloneNode(true);
+      swatch.onpointerenter = e => {
+        if (e.pointerType === 'mouse') document.documentElement.dataset.d = key;
+      };
+      swatch.onpointerleave = () => document.documentElement.dataset.d = savedTheme;
+      swatch.onclick = () => {
+        apply(key);
+        try { localStorage.setItem('yumi-theme', key); } catch {}
+      };
+      samples.append(swatch);
+    }
+    const intro = document.querySelector('.personal-page .personal-intro');
+    if (intro) {
+      const row = document.createElement('div');
+      row.className = 'writing-top';
+      intro.before(row);
+      row.append(intro,samples);
     }
     document.body.append(dock);
     apply(document.documentElement.dataset.d);
