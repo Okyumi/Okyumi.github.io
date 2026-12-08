@@ -1,0 +1,156 @@
+(() => {
+ const d=document,w=window,body=d.body,root=d.documentElement;
+ if(w!==w.top||!body.matches('.personal-page,.reading-page'))return;
+ const reading=body.classList.contains('reading-page');
+ const css=d.createElement('style');css.textContent=`
+ html{background:var(--paper)}body.personal-page,body.reading-page{isolation:isolate;min-height:100vh}
+ #tide{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;mix-blend-mode:difference}
+ .personal-page .timeline{background:transparent!important}
+ .personal-page .post-card:before{transition:opacity .2s}
+ .personal-page .post-card:hover:before{background:transparent}
+ .personal-page .say-box{background:var(--paper)}
+ .personal-page .post-card{touch-action:pan-y pinch-zoom}
+ .tide-hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font:12px Menu,monospace;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--rule-strong);padding:9px 14px;border-radius:30px;z-index:32;transition:opacity .4s;white-space:nowrap}
+ @media(max-width:740px){.tide-hint{bottom:64px}}
+ 
+ .theme-dock{display:flex;align-items:center;gap:6px;z-index:65}
+ .ink-switch{display:flex;align-items:center;gap:7px;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule-strong);padding:10px 13px;border-radius:24px;white-space:nowrap}
+ .ink-switch span{width:23px;height:13px;border-radius:12px;background:var(--muted);position:relative}
+ .ink-switch span:after{content:"";position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:var(--paper)}
+ .ink-switch[aria-checked=true] span{background:var(--ink)}
+ .ink-switch[aria-checked=true] span:after{left:12px}
+ .ink-switch:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+ @media(max-width:760px){.ink-switch,.theme-toggle{padding:8px 9px;font-size:12px}.personal-page .theme-dock{bottom:0;left:0;right:0;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--rule)}.personal-page .controls-hud{bottom:55px}}
+ @media print{#tide,.theme-dock,.theme-samples{display:none!important}}
+ `;d.head.append(css);
+ const canvas=d.createElement('canvas');canvas.id='tide';canvas.ariaHidden='true';body.append(canvas);
+ const ctx=canvas.getContext('2d'),cards=[...d.querySelectorAll('.post-card')];
+ const hint=d.createElement('div');hint.className='tide-hint';hint.textContent=w.matchMedia('(hover:hover)').matches?'Move to draw. Pause to let the ink spread.':'Hold a story.';
+ const reduced=w.matchMedia('(prefers-reduced-motion:reduce)');
+ 
+ let layers=[],active=null,raf=0,last=0,hold=false,startX,startY;
+ const now=()=>performance.now();
+
+ let image,field,scale;
+ function resize(){
+  scale=Math.min(1,Math.sqrt(1250000/(w.innerWidth*w.innerHeight)));
+  const W=canvas.width=Math.round(w.innerWidth*scale),H=canvas.height=Math.round(w.innerHeight*scale);
+  image=ctx.createImageData(W,H);field=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++){image.data.fill(255,i*4,i*4+3);field[i]=1}
+  // A fixed, multiscale paper texture determines local absorption.
+  for(const [size,amp] of [[210,.62],[91,.39],[45,.23],[19,.145],[8,.085],[3,.047],[1,.03]]){
+   const step=Math.max(1,size*scale),cols=Math.ceil(W/step)+2;
+   const grid=Float32Array.from({length:cols*(Math.ceil(H/step)+2)},()=>Math.random()-.5);
+   for(let y=0;y<H;y++){
+    const row=Math.floor(y/step)*cols,v=y/step%1,fy=v*v*(3-2*v);
+    for(let x=0;x<W;x++){
+     const i=row+Math.floor(x/step),u=x/step%1,fx=u*u*(3-2*u);
+     field[y*W+x]+=amp*((grid[i]*(1-fx)+grid[i+1]*fx)*(1-fy)+(grid[i+cols]*(1-fx)+grid[i+cols+1]*fx)*fy)
+    }
+   }
+  }
+ }
+ const dock=d.querySelector('.theme-dock');
+ const toggle=dock.querySelector('.theme-toggle');
+ toggle.lastChild.textContent='Change theme';
+ const ink=d.createElement('button');
+ ink.type='button';ink.className='ink-switch';ink.setAttribute('role','switch');ink.setAttribute('aria-label','Ink effect');
+ dock.append(ink);
+ let enabled=true;
+ try{enabled=localStorage.getItem('yumi-ink')!=='off'}catch{}
+ function updateInk(){
+  ink.setAttribute('aria-checked',String(enabled));
+  ink.innerHTML='<span aria-hidden="true"></span>Ink '+(enabled?'on':'off');
+  canvas.hidden=!enabled;
+  if(enabled)resize();else{clearInk();hold=false}
+ }
+ ink.onclick=()=>{enabled=!enabled;updateInk();try{localStorage.setItem('yumi-ink',enabled?'on':'off')}catch{}};
+ updateInk();
+ w.addEventListener('resize',()=>{if(enabled)resize()});
+ function stop(){if(active){active.end=now();active=null;if(!raf)raf=requestAnimationFrame(draw)}}
+ function begin(card,x,y,touch=false){
+  if(!enabled||active?.card===card)return;
+  stop();active={card,x,y,t:now(),touch};
+  layers.push(active);layers=layers.slice(-900);if(!raf)raf=requestAnimationFrame(draw)
+ }
+
+ function draw(){
+  const t=now();raf=0;
+  if(t-last<30){raf=requestAnimationFrame(draw);return}last=t;
+  const W=canvas.width,H=canvas.height,buf=image.data;
+  layers=layers.filter(a=>!a.end||t-a.end<3200);
+  for(let k=3;k<buf.length;k+=4)buf[k]=0;
+  for(const a of layers){
+   const age=((a.end||t)-a.t)/1000;if(age<=0)continue;
+   if(age>.38){hint.style.opacity=0;if(a.touch&&!a.end)hold=true}
+   const elapsed=a.end?(t-a.end)/3200:0;
+   const dry=elapsed*elapsed*(3-2*elapsed);
+   const pool=reduced.matches?0:Math.min(1,age/1.15);
+   const fade=(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
+   const X=a.x*scale,Y=a.y*scale;
+   const max=Math.min(W,H)*.75;
+   const r=reduced.matches?15*scale:scale*(13+8*elapsed)+max*(1-Math.exp(-age*.088));
+   const spread=r*1.92,edge=1.1+r*.009;
+   const x0=Math.max(0,Math.floor(X-spread)),x1=Math.min(W,Math.ceil(X+spread));
+   for(let y=Math.max(0,Math.floor(Y-spread));y<Math.min(H,Y+spread);y++){
+    const dy=(y-Y)**2;
+    for(let x=x0;x<x1;x++){
+     const i=y*W+x,k=i*4+3,dist=Math.sqrt((x-X)**2+dy);
+     const depth=r-dist*(1+(field[i]-1)*Math.min(.8,125/(dist+1)));
+     // Fibres draw the rim inward at different rates. Leave small wet islands.
+     const grain=field[(i+W*37+17)%field.length]-1;
+     const loss=pool*dry*r*(1.14+.42*(field[i]-1)+.14*grain);
+     const opacity=Math.min(1,Math.max(0,.5+(depth-loss)/(edge+pool*dry*3)));
+     buf[k]=Math.max(buf[k],255*fade*opacity)
+    }
+   }
+  }
+  ctx.putImageData(image,0,0);
+  if(layers.some(a=>a.end||t-a.t<(reduced.matches?900:48000)))raf=requestAnimationFrame(draw)
+ }
+ let movedAt=0;
+ function clearInk(){
+  cancelAnimationFrame(raf);raf=0;layers=[];active=null;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+ }
+ w.addEventListener('pagehide',clearInk);
+ if(reading){
+  d.addEventListener('selectionchange',()=>{if(!w.getSelection().isCollapsed)clearInk()});
+
+  d.addEventListener('pointerdown',e=>{
+   if(e.pointerType==='touch'&&e.target.closest('.article-body')&&!e.target.closest('a,button')){
+    startX=e.clientX;startY=e.clientY;begin(body,startX,startY,true)
+   }else clearInk()
+  });
+ }
+
+ d.addEventListener('pointermove',e=>{
+  if(!enabled)return;
+  if(reading&&((e.buttons&&e.pointerType==='mouse')||!w.getSelection().isCollapsed)){clearInk();return}
+  const x=e.clientX,y=e.clientY;
+  if(e.pointerType==='touch'){if(Math.hypot(x-startX,y-startY)>10)stop();return}
+  if(e.target.closest('.theme-dock, .theme-samples, .controls-hud')){stop();return}
+  if(!movedAt){movedAt=now();w.setTimeout(()=>hint.style.opacity=0,1200)}
+  if(!active||active.touch){begin(body,x,y);return}
+  const {x:ox,y:oy}=active,dist=Math.hypot(x-ox,y-oy);
+  if(dist<3)return;
+  const count=Math.ceil(dist/6);
+  stop();
+  if(!reduced.matches){
+   const t=now();
+   for(let i=1;i<count;i++)layers.push({x:ox+(x-ox)*i/count,y:oy+(y-oy)*i/count,t:t-1,end:t});
+  }else layers=[];
+  begin(body,x,y)
+ });
+ d.documentElement.addEventListener('pointerleave',stop);
+ for(const card of cards){
+  card.addEventListener('pointerdown',e=>{hold=false;if(e.pointerType==='touch'){startX=e.clientX;startY=e.clientY;begin(card,startX,startY,true)}});
+  card.addEventListener('contextmenu',e=>{if(active?.touch)e.preventDefault()});
+  card.addEventListener('click',e=>{if(hold){e.preventDefault();hold=false}},true);
+  card.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')){const r=card.getBoundingClientRect();begin(card,r.left+r.width/2,r.top+50)}});
+  card.addEventListener('focusout',stop)
+ }
+ w.addEventListener('pointerup',e=>{if(e.pointerType==='touch')stop()});
+ w.addEventListener('pointercancel',stop);w.addEventListener('scroll',()=>{if(active?.touch)stop()},{passive:true});w.addEventListener('blur',stop)
+
+})();
