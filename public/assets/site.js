@@ -749,10 +749,30 @@
     const picker = document.createElement('div');
     picker.className = 'theme-picker';
     picker.setAttribute('role', 'group');
+    const toggle = document.createElement('button');
+    toggle.className = 'theme-toggle';
+    toggle.type = 'button';
+    toggle.innerHTML = '<span aria-hidden="true"><i></i><i></i><i></i></span>Theme';
+    toggle.setAttribute('aria-expanded','false');
+    const dock = document.createElement('div');
+    dock.className = 'theme-dock';
+    dock.append(toggle,picker);
+    function expand(open) {
+      picker.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+    expand(false);
+    toggle.onclick = () => expand(picker.hidden);
+    document.addEventListener('click', e => { if (!dock.contains(e.target)) expand(false); });
+    dock.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { expand(false); toggle.focus(); e.stopPropagation(); }
+    });
+    dock.addEventListener('focusout', e => { if (!dock.contains(e.relatedTarget)) expand(false); });
     picker.setAttribute('aria-label', 'Color theme');
     function apply(key) {
       document.documentElement.dataset.d = key;
       for (const b of picker.children) b.setAttribute('aria-pressed', String(b.value === key));
+      toggle.setAttribute("aria-label", "Theme: " + picker.querySelector("[aria-pressed=true]").textContent + ". Change theme");
       document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).backgroundColor;
     }
     for (const [key,label] of Object.entries({paper:'Warm White',blue:'Deep Blue',mint:'Mint'})) {
@@ -762,11 +782,12 @@
       button.textContent = label;
       button.onclick = () => {
         apply(key);
+        toggle.focus({preventScroll:true}); expand(false);
         try { localStorage.setItem('yumi-theme', key); } catch {}
       };
       picker.append(button);
     }
-    tabs.after(picker);
+    document.body.append(dock);
     apply(document.documentElement.dataset.d);
   }
 }
