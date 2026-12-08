@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Colour tides · Yumi Omori</title>
+<style>body{margin:0;background:#09194e}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+<iframe title="Writing · Colour tides"></iframe>
+<script>
+const frame=document.querySelector('iframe');
+frame.onload=()=>{
+ const d=frame.contentDocument;if(!d?.querySelector('.personal-page'))return;
+ const w=frame.contentWindow,body=d.body,root=d.documentElement;
+ const css=d.createElement('style');css.textContent=`
+ body.personal-page{isolation:isolate}
+ #tide{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+ .personal-page .timeline{background:transparent!important}
+ .personal-page .post-card:before{transition:opacity .2s}
+ .personal-page .post-card:hover:before{background:transparent}
+ .personal-page .say-box{background:var(--paper)}
+ .personal-page .post-card{touch-action:pan-y pinch-zoom}
+ .tide-hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font:12px Menu,monospace;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--rule-strong);padding:9px 14px;border-radius:30px;z-index:32;transition:opacity .4s;white-space:nowrap}
+ @media(max-width:740px){.tide-hint{bottom:64px}}
+ `;d.head.append(css);
+ const canvas=d.createElement('canvas');canvas.id='tide';canvas.ariaHidden='true';body.prepend(canvas);
+ const ctx=canvas.getContext('2d'),cards=[...d.querySelectorAll('.post-card')];
+ const hint=d.createElement('div');hint.className='tide-hint';hint.textContent=w.matchMedia('(hover:hover)').matches?'Pause over a story to see its colour.':'Hold a story to see its colour.';body.append(hint);
+ const reduced=w.matchMedia('(prefers-reduced-motion:reduce)');
+ const hues=[347,186,266,22,150,307,213,42,193,321,165,253,12,204,288,134,29];
+ let layers=[],active=null,raf=0,last=0,hold=false,startX,startY;
+ const now=()=>performance.now();
+ function resize(){canvas.width=Math.round(w.innerWidth*.34);canvas.height=Math.round(w.innerHeight*.34)}
+ resize();w.addEventListener('resize',resize);
+ function stop(){if(active){active.end=now();active=null;if(!raf)raf=requestAnimationFrame(draw)}}
+ function begin(card,x,y,touch=false){
+  if(active?.card===card)return;
+  stop();active={card,x,y,t:now(),h:hues[cards.indexOf(card)%hues.length],touch};
+  layers.push(active);layers=layers.slice(-3);if(!raf)raf=requestAnimationFrame(draw)
+ }
+ function draw(){
+  const t=now();raf=0;
+  if(t-last<28){raf=requestAnimationFrame(draw);return}last=t;
+  const W=w.innerWidth,H=w.innerHeight,light=root.dataset.d!=='blue';
+  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
+  layers=layers.filter(a=>!a.end||t-a.end<760);
+  for(const a of layers){
+   const age=((a.end||t)-a.t-95)/1000;if(age<=0)continue;
+   if(age>.4){hint.style.opacity=0;if(a.touch&&!a.end)hold=true}
+   const fade=a.end?Math.max(0,1-(t-a.end)/760)**2:1;
+   const p=Math.min(1,age/3.6),power=1-Math.exp(-age*1.65);
+   const far=Math.hypot(Math.max(a.x,W-a.x),Math.max(a.y,H-a.y));
+   const R=reduced.matches?far*2:24+far*1.42*(1-(1-p)**1.65);
+   const color=(shift,l,s=82)=>'hsl('+((a.h+shift+360)%360)+' '+s+'% '+l+'%)';
+   ctx.save();ctx.translate(a.x,a.y);ctx.globalAlpha=fade*power*(reduced.matches?.32:.97);
+   const phase=reduced.matches?0:2.8*(1-Math.exp(-age*.21));
+   function wash(x,y,r,stops,alpha){
+    ctx.save();ctx.globalAlpha*=alpha;ctx.translate(x,y);
+    const g=ctx.createRadialGradient(0,0,0,0,0,r);
+    for(const [at,c] of stops)g.addColorStop(at,c);
+    ctx.fillStyle=g;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore()
+   }
+   wash(0,0,R,[[0,color(0,light?85:20)],[.41,color(10,light?82:24)],[.72,color(-22,light?79:29)],[.89,color(-50,light?85:32)], [1,'transparent']],1);
+   if(!reduced.matches){
+    ctx.rotate(.33*Math.sin(phase));ctx.scale(1.06,.87);
+    wash(R*.28*Math.cos(phase),-R*.18,R*.8,[[0,color(34,light?81:27)],[.65,color(3,light?85:22)],[1,'transparent']],.74);
+    wash(-R*.34,R*.26*Math.sin(phase),R*.62,[[0,color(-62,light?84:27)],[1,'transparent']],.84);
+    wash(0,0,Math.min(R,145+Math.min(age,8)*26),[[0,color(12,light?91:35)],[1,'transparent']],.52)
+   }
+   ctx.restore()
+  }
+  if(layers.some(a=>a.end||t-a.t<(reduced.matches?3000:15000)))raf=requestAnimationFrame(draw)
+ }
+ for(const card of cards){
+  card.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')begin(card,e.clientX,e.clientY)});
+  card.addEventListener('pointermove',e=>{
+   if(e.pointerType==='touch'){if(Math.hypot(e.clientX-startX,e.clientY-startY)>10)stop();return}
+   if(!active)begin(card,e.clientX,e.clientY);
+   if(active?.card===card&&now()-active.t<340){active.x=e.clientX;active.y=e.clientY}
+  });
+  card.addEventListener('pointerleave',()=>{if(active?.card===card)stop()});
+  card.addEventListener('pointerdown',e=>{hold=false;if(e.pointerType==='touch'){startX=e.clientX;startY=e.clientY;begin(card,startX,startY,true)}});
+  card.addEventListener('contextmenu',e=>{if(active?.touch)e.preventDefault()});
+  card.addEventListener('click',e=>{if(hold){e.preventDefault();hold=false}},true);
+  card.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')){const r=card.getBoundingClientRect();begin(card,r.left+r.width/2,r.top+50)}});
+  card.addEventListener('focusout',stop)
+ }
+ w.addEventListener('pointerup',e=>{if(e.pointerType==='touch')stop()});
+ w.addEventListener('pointercancel',stop);w.addEventListener('scroll',stop,{passive:true});w.addEventListener('blur',stop)
+};
+frame.src='/personal/';
+</script></html>
