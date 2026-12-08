@@ -90,8 +90,9 @@
    const X=a.x*scale,Y=a.y*scale;
    const max=Math.min(W,H)*.75;
    const far=Math.hypot(Math.max(X,W-X),Math.max(Y,H-Y));
+   const growth=age*.8;
    const seed=a.touch?36:13;
-   const r=a.frozen??(reduced.matches?15*scale:scale*seed+max*(1-Math.exp(-age*(a.touch?.22:.088)))+Math.hypot(W,H)*.006*age*age);
+   const r=a.frozen??(reduced.matches?15*scale:scale*seed+max*(1-Math.exp(-growth*(a.touch?.22:.088)))+Math.hypot(W,H)*.006*growth*growth);
    if(!a.end && !reduced.matches){
     a.radius=r;
     if(r>far+125*1.34+r*.009){
