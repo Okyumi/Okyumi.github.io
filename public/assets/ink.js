@@ -67,7 +67,7 @@
  ink.onclick=()=>{enabled=!enabled;updateInk();try{localStorage.setItem('yumi-ink',enabled?'on':'off')}catch{}};
  updateInk();
  w.addEventListener('resize',()=>{if(enabled)resize()});
- function stop(){if(active){active.end=now();active.frozen=active.radius;active=null;if(!raf)raf=requestAnimationFrame(draw)}}
+ function stop(){if(active){const t=now();for(const part of layers)if(!part.end){part.end=t;part.frozen=part.radius}active=null;if(!raf)raf=requestAnimationFrame(draw)}}
  function begin(card,x,y,touch=false){
   if(!enabled||active?.card===card)return;
   stop();active={card,x,y,t:now(),touch};
@@ -78,12 +78,12 @@
   const t=now();raf=0;
   if(t-last<30){raf=requestAnimationFrame(draw);return}last=t;
   const W=canvas.width,H=canvas.height,buf=image.data;
-  layers=layers.filter(a=>!a.end||t-a.end<(a.edge?5200:3200));
+  layers=layers.filter(a=>!a.end||t-a.end<3200);
   for(let k=3;k<buf.length;k+=4)buf[k]=0;
   for(const a of layers){
    const age=Math.max(0,((a.end||t)-a.t)/1000);
    if(age>.38){hint.style.opacity=0;if(a.touch&&!a.end)hold=true}
-   const elapsed=a.end?Math.max(0,(t-a.end-(a.edge?750:0))/(a.edge?4450:3200)):0;
+   const elapsed=a.end?(t-a.end)/3200:0;
    const dry=elapsed*(1.65-.65*elapsed);
    const pool=reduced.matches?0:Math.min(1,age/.45);
    const fade=(a.reverse&&a.end)?1-dry:(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
@@ -95,21 +95,21 @@
    // A resting pointer spreads at a steady pace, without late acceleration.
    const spreadDistance=a.touch
     ? max*(1-Math.exp(-growth*.22))+Math.hypot(W,H)*.006*growth*growth
-    : Math.min(W,H)*.025*age;
+    : Math.min(W,H)*.028*age;
    const r=a.frozen??(reduced.matches?15*scale:scale*seed+spreadDistance);
    if(!a.end && !reduced.matches){
     a.radius=r;
-    if(r>far+125*1.34+r*.009){
+    if(a===active && r>far+125*1.34+r*.009){
      // Start the opposite pass only after even the slowest fibres have filled.
      a.x=w.innerWidth/2;a.y=w.innerHeight/2;a.reverse=!a.reverse;
-     a.cycling=true;a.radius=0;a.t=t+600;layers=[a];
+     a.joined=false;a.cycling=true;a.radius=0;a.t=t+600;layers=[a];
     }
    }
    if(a.cycling && (age===0||a.t>t)){
     for(let k=3;k<buf.length;k+=4)buf[k]=a.reverse?255*fade:0;
     continue;
    }
-   if(a.reverse)for(let k=3;k<buf.length;k+=4)buf[k]=255*(1-dry);
+   if(a.reverse&&!a.joined)for(let k=3;k<buf.length;k+=4)buf[k]=255*(1-dry);
    const spread=r*1.92,edge=1.1+r*.009;
    const x0=Math.max(0,Math.floor(X-spread)),x1=Math.min(W,Math.ceil(X+spread));
    for(let y=Math.max(0,Math.floor(Y-spread));y<Math.min(H,Y+spread);y++){
@@ -121,7 +121,7 @@
      const grain=field[(i+W*37+17)%field.length]-1;
      const loss=(a.reverse?0:pool)*dry*r*(1.14+.42*(field[i]-1)+.14*grain);
      const opacity=Math.min(1,Math.max(0,.5+(depth-loss)/(edge+pool*dry*3)));
-     buf[k]=a.reverse?255*(1-dry)*(1-opacity):Math.max(buf[k],255*fade*opacity)
+     buf[k]=a.reverse?Math.min(buf[k],255*(1-dry)*(1-opacity)):Math.max(buf[k],255*fade*opacity)
     }
    }
   }
@@ -160,21 +160,32 @@
   if(!movedAt){movedAt=now();w.setTimeout(()=>hint.style.opacity=0,1200)}
   if(!active){begin(body,x,y,touch);return}
   const ox=active.px??active.x,oy=active.py??active.y,dist=Math.hypot(x-ox,y-oy);
-  const delta=Math.hypot(x-active.x,y-active.y)*scale;
-  const cell=Math.floor(y*scale)*canvas.width+Math.floor(x*scale);
-  const wet=delta*(1+((field[cell]??1)-1)*Math.min(.8,125/(delta+1)));
-  const radius=active.radius||0;
-  if(!touch && !reduced.matches && radius>=60*scale && wet>=radius*.80 && wet<=radius+5*scale){
-   const reverse=active.reverse;
-   active.edge=true;
-   stop();
-   begin(body,x,y);
-   active.reverse=reverse;
-   active.seed=Math.max(16,Math.min(42,(radius-wet)/scale+15));
-   return
+  const W=canvas.width,H=canvas.height;
+  function inside(u,v){
+   const ix=Math.floor(u*scale),iy=Math.floor(v*scale);
+   if(ix<0||ix>=W||iy<0||iy>=H)return false;
+   for(let n=layers.length-1;n>=0;n--){
+    const a=layers[n];if(a.end)continue;
+    const delta=Math.hypot(u-a.x,v-a.y)*scale;
+    if(delta*(1+(field[iy*W+ix]-1)*Math.min(.8,125/(delta+1))) <= (a.radius??(touch?36:13)*scale))return true;
+   }
+   return false;
   }
-  if(!reduced.matches && wet<=(active.radius??(touch?36:13)*scale)){
-   active.px=x;active.py=y;return
+  if(!reduced.matches && inside(x,y)){
+   active.px=x;active.py=y;
+   const large=layers.some(a=>!a.end&&a.radius>=55*scale);
+   if(!touch&&large&&Math.hypot(x-active.x,y-active.y)>22){
+    const near=Array.from({length:12},(_,i)=>i*Math.PI/6).some(angle=>{
+     const u=x+22*Math.cos(angle),v=y+22*Math.sin(angle);
+     return u>=0&&v>=0&&u<w.innerWidth&&v<w.innerHeight&&!inside(u,v)
+    });
+    if(near){
+     active.frozen=active.radius??13*scale;
+     active={card:body,x,y,t:now(),reverse:active.reverse,joined:true,seed:20};
+     layers.push(active);
+    }
+   }
+   return
   }
   if(dist<.25)return;
   const count=dist>140?1:Math.ceil(dist/6);
