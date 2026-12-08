@@ -62,7 +62,9 @@ frame.onload=()=>{
    const age=((a.end||t)-a.t)/1000;if(age<=0)continue;
    if(age>.38){hint.style.opacity=0;if(a.touch&&!a.end)hold=true}
    const elapsed=a.end?(t-a.end)/3200:0;
-   const fade=1-elapsed*elapsed*(3-2*elapsed);
+   const dry=elapsed*elapsed*(3-2*elapsed);
+   const pool=reduced.matches?0:Math.min(1,age/1.15);
+   const fade=(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
    const X=a.x*scale,Y=a.y*scale;
    const max=Math.min(W,H)*.75;
    const r=reduced.matches?15*scale:scale*(13+8*elapsed)+max*(1-Math.exp(-age*.088));
@@ -73,7 +75,10 @@ frame.onload=()=>{
     for(let x=x0;x<x1;x++){
      const i=y*W+x,k=i*4+3,dist=Math.sqrt((x-X)**2+dy);
      const depth=r-dist*(1+(field[i]-1)*Math.min(.8,125/(dist+1)));
-     const opacity=Math.min(1,Math.max(0,.5+depth/edge));
+     // Fibres draw the rim inward at different rates. Leave small wet islands.
+     const grain=field[(i+W*37+17)%field.length]-1;
+     const loss=pool*dry*r*(1.14+.42*(field[i]-1)+.14*grain);
+     const opacity=Math.min(1,Math.max(0,.5+(depth-loss)/(edge+pool*dry*3)));
      buf[k]=Math.max(buf[k],255*fade*opacity)
     }
    }
@@ -85,7 +90,7 @@ frame.onload=()=>{
  d.addEventListener('pointermove',e=>{
   const x=e.clientX,y=e.clientY;
   if(e.pointerType==='touch'){if(Math.hypot(x-startX,y-startY)>10)stop();return}
-  if(e.target.closest('.theme-dock, .controls-hud')){stop();return}
+  if(e.target.closest('.theme-dock, .theme-samples, .controls-hud')){stop();return}
   if(!movedAt){movedAt=now();w.setTimeout(()=>hint.style.opacity=0,1200)}
   if(!active||active.touch){begin(body,x,y);return}
   const {x:ox,y:oy}=active,dist=Math.hypot(x-ox,y-oy);
