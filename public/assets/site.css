@@ -1381,3 +1381,11 @@ html:not(.js) .respawn kbd { display: none; }
   .article-body a { color: inherit; }
   .book-list { column-count: 3; }
 }
+
+.personal-page .post-card .card-title,
+.personal-page .post-card .excerpt {
+  font-family: Georgia, "Times New Roman", serif;
+  font-variation-settings: normal;
+}
+.personal-page .post-card .card-title { font-weight:700; letter-spacing:-.015em }
+.personal-page .post-card .excerpt { font-size:clamp(16px,1.3vw,17px); line-height:1.55 }
