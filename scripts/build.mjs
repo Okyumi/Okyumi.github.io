@@ -153,12 +153,6 @@ ${[['writing', 'personal/'], ['reading', 'read/'], ['travel', 'travel/'], ['game
 await writeEntrance({write, site, esc, menuHand, fontLinks});
 
 // The standalone research page and game are copied from public/research/.
-await write('index.html', `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Yumi Omori · Research</title>
-<link rel="canonical" href="https://okyumi.github.io/research/">
-<script>location.replace('/research/' + location.search + location.hash)</script>
-<meta http-equiv="refresh" content="0;url=/research/"></head>
-<body><a href="/research/">Research</a></body></html>`);
 
 /* Personal: the blog, grouped by month. */
 const months = [...new Set(posts.map(p => p.date.slice(0, 7)))];
@@ -378,5 +372,5 @@ await write('404.html', head({title: 'Page not found · Yumi Omori', description
 
 await write('.nojekyll', '');
 await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site.origin}/sitemap.xml\n`);
-await write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ['/home/', '/research/', '/personal/', '/travel/', '/read/', '/games/', ...posts.map(p => '/' + href(p))].map(p => `<url><loc>${esc(site.origin + p)}</loc></url>`).join('') + '</urlset>');
+await write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ['/', '/research/', '/personal/', '/travel/', '/read/', '/games/', ...posts.map(p => '/' + href(p))].map(p => `<url><loc>${esc(site.origin + p)}</loc></url>`).join('') + '</urlset>');
 console.log(`Built entrance, research and separate Dino arena, personal, travel, reading, games, 404 and ${posts.length} complete articles in docs/.`);
