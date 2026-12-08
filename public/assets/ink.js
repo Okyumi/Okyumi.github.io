@@ -90,12 +90,12 @@
    const X=a.x*scale,Y=a.y*scale;
    const max=Math.min(W,H)*.75;
    const far=Math.hypot(Math.max(X,W-X),Math.max(Y,H-Y));
-   const growth=age*.8;
+   // After the pointer moves to a wet edge, keep the old front advancing slowly.
+   const growth=.8*(a.slowAt==null?age:a.slowAt+.24*Math.max(0,age-a.slowAt));
    const seed=a.seed??(a.touch?36:13);
-   // A resting pointer spreads at a steady pace, without late acceleration.
    const spreadDistance=a.touch
     ? max*(1-Math.exp(-growth*.22))+Math.hypot(W,H)*.006*growth*growth
-    : Math.min(W,H)*.028*age;
+    : max*(1-Math.exp(-growth*.088))+Math.hypot(W,H)*.006*growth*growth;
    const r=a.frozen??(reduced.matches?15*scale:scale*seed+spreadDistance);
    if(!a.end && !reduced.matches){
     a.radius=r;
@@ -180,7 +180,7 @@
      return u>=0&&v>=0&&u<w.innerWidth&&v<w.innerHeight&&!inside(u,v)
     });
     if(near){
-     active.frozen=active.radius??13*scale;
+     active.slowAt=Math.max(0,(now()-active.t)/1000);
      active={card:body,x,y,t:now(),reverse:active.reverse,joined:true,seed:20};
      layers.push(active);
     }
