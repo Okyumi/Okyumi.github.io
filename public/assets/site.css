@@ -1381,19 +1381,3 @@ html:not(.js) .respawn kbd { display: none; }
   .article-body a { color: inherit; }
   .book-list { column-count: 3; }
 }
-
-.personal-page .personal-intro, .personal-page .excerpt {
-  font:400 clamp(18px,1.45vw,21px)/1.55 Georgia,"Times New Roman",serif;
-  max-width:59ch;
-}
-.personal-page .card-title {
-  font:400 clamp(21px,2vw,28px)/1.2 Georgia,"Times New Roman",serif;
-  letter-spacing:-.025em;
-}
-.personal-page .card-date,.personal-page .personal-tabs,.personal-page .timeline {
-  font-family:"Helvetica Neue",Arial,sans-serif;
-  font-variant-numeric:tabular-nums;
-}
-.personal-page .excerpt {font-size:16px}
-.personal-page .post-card:is(:hover,:focus-within) {background:transparent;box-shadow:none;transform:none}
-.personal-page .post-card:hover .card-link {color:var(--blue)}

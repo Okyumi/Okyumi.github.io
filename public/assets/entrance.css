@@ -53,11 +53,11 @@
   opacity: 0;
   pointer-events: none;
   transform: translateY(calc(var(--hand-y, 0px) - 50%));
-  transition: transform 140ms var(--ease-out), opacity 160ms var(--ease-out);
+  transition: none;
 }
 .menu-hand svg { display: block; width: 40px; height: 26px; }
 .cover-choices.has-pointer .menu-hand { opacity: 1; }
-.cover-choices.has-pointer .menu-hand svg { animation: hand-bob 900ms steps(1) infinite; }
+.cover-choices.has-pointer .menu-hand svg { animation: none; }
 .cover-choices.no-glide .menu-hand { transition: none; }
 
 /* Detour: a short argument with a very loud conclusion. */
@@ -300,30 +300,10 @@ html.chat-open { overflow: hidden; }
   .detour-main { padding-block: 24px 56px; }
   .detour-choices { margin-top: 36px; }
 }
-
-.cover-choices {
-  --track: -.025em;
-  font: 400 clamp(32px, 3.1vw, 46px)/1.2 Georgia, "Times New Roman", serif;
-  gap: 4px;
+.cover-choices .menu-hand { view-transition-name: cover-hand }
+::view-transition-old(cover-hand), ::view-transition-new(cover-hand) { display:none }
+.chat .chat-line, .chat .reply, .chat .chat-header {
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: normal;
 }
-.cover-link { font-weight:400; padding:5px 0; line-height:1.3 }
-.cover-personal { font-style:italic }
-.cover-choices:not(.has-pointer) .cover-link:is(:hover,:focus-visible), .cover-link.is-current {
-  letter-spacing:var(--track); margin-right:calc(-1 * var(--track)); text-decoration:none;
-}
-.cover-link:focus-visible {outline:1px dotted currentColor;outline-offset:5px}
-.detour-copy, .detour-aside {
-  font: 400 clamp(18px,1.55vw,22px)/1.55 Georgia, "Times New Roman", serif;
-  max-width:57ch;
-}
-.detour-copy .wide-break {display:none}
-.detour-page .research-punchline {
-  font: italic 400 clamp(46px,10vw,100px)/1.1 Georgia, "Times New Roman", serif;
-  letter-spacing:-.04em;
-}
-.detour-page .detour-choices a,.detour-header .back-link {
-  font:400 15px/1.5 "Helvetica Neue",Arial,sans-serif;letter-spacing:0;
-}
-.detour-page .detour-choices {gap:14px;flex-wrap:wrap;margin-top:42px}
-.detour-page .research-choice {min-height:0}
-.detour-page .research-choice span {font-size:1em}
+.chat .chat-line, .chat .reply { font-size:15px; line-height:1.55 }

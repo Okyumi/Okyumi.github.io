@@ -99,6 +99,18 @@
       });
       item.addEventListener('focus', () => select(i));
     });
+    const clearHand = () => {
+      current = -1;
+      menu.classList.remove('has-pointer');
+      items.forEach(item => item.classList.remove('is-current'));
+    };
+    menu.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'touch' && !menu.querySelector(':focus-visible')) clearHand();
+    });
+    menu.addEventListener('focusout', event => {
+      if (!menu.contains(event.relatedTarget) && !menu.matches(':hover')) clearHand();
+    });
+    window.addEventListener('pagehide', clearHand);
     window.addEventListener('resize', place);
     document.fonts?.ready.then(place);
     bind(['ArrowDown', 'j'], event => { event.preventDefault(); select(current < 0 ? 0 : current + 1, true); });
