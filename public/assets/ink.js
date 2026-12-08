@@ -31,10 +31,27 @@
  let layers=[],active=null,raf=0,last=0,hold=false;
  const now=()=>performance.now();
 
- let image,field,scale;
+ let image,field,scale,inverted=false;
+ function syncBase(){
+  root.style.removeProperty('--pointer');
+  if(!inverted)return;
+  const pointer=getComputedStyle(root).getPropertyValue('--pointer');
+  const flipped=pointer.replace(/base64,([a-zA-Z0-9+/=]+)/,(_,data)=>{
+   const svg=atob(data).replace(/#[0-9a-f]{6}/gi,c=>'#'+(0xffffff^parseInt(c.slice(1),16)).toString(16).padStart(6,'0'));
+   return 'base64,'+btoa(svg)
+  });
+  if(flipped)root.style.setProperty('--pointer',flipped);
+ }
+ new MutationObserver(syncBase).observe(root,{attributes:true,attributeFilter:['data-d']});
+ function paintBase(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(inverted){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
+ }
+
  function resize(){
   scale=Math.min(1,Math.sqrt(1250000/(w.innerWidth*w.innerHeight)));
   const W=canvas.width=Math.round(w.innerWidth*scale),H=canvas.height=Math.round(w.innerHeight*scale);
+  paintBase();
   image=ctx.createImageData(W,H);field=new Float32Array(W*H);
   for(let i=0;i<W*H;i++){image.data.fill(255,i*4,i*4+3);field[i]=1}
   // A fixed, multiscale paper texture determines local absorption.
@@ -62,7 +79,7 @@
   ink.setAttribute('aria-checked',String(enabled));
   ink.innerHTML='<span aria-hidden="true"></span>Ink '+(enabled?'on':'off');
   canvas.hidden=!enabled;
-  if(enabled)resize();else{clearInk();hold=false}
+  if(enabled)resize();else{inverted=false;syncBase();clearInk();hold=false}
  }
  ink.onclick=()=>{enabled=!enabled;updateInk();try{localStorage.setItem('yumi-ink',enabled?'on':'off')}catch{}};
  updateInk();
@@ -86,10 +103,10 @@
    const elapsed=a.end?(t-a.end)/3200:0;
    const dry=elapsed*(1.65-.65*elapsed);
    const pool=reduced.matches?0:Math.min(1,age/.45);
-   const fade=(a.reverse&&a.end)?1-dry:(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
+   const fade=(1-pool)*(1-dry)+pool*(1-Math.pow(elapsed,5));
    const X=a.x*scale,Y=a.y*scale;
    const max=Math.min(W,H)*.75;
-   const far=Math.hypot(Math.max(X,W-X),Math.max(Y,H-Y));
+
    // After the pointer moves to a wet edge, keep the old front advancing slowly.
    const growth=.8*(a.slowAt==null?age:a.slowAt+.24*Math.max(0,age-a.slowAt));
    const seed=a.seed??(a.touch?36:13);
@@ -97,19 +114,7 @@
     ? max*(1-Math.exp(-growth*.22))+Math.hypot(W,H)*.006*growth*growth
     : max*(1-Math.exp(-growth*.088))+Math.hypot(W,H)*.006*growth*growth;
    const r=a.frozen??(reduced.matches?15*scale:scale*seed+spreadDistance);
-   if(!a.end && !reduced.matches){
-    a.radius=r;
-    if(a===active && r>far+125*1.34+r*.009){
-     // Start the opposite pass only after even the slowest fibres have filled.
-     a.x=w.innerWidth/2;a.y=w.innerHeight/2;a.reverse=!a.reverse;
-     a.joined=false;a.cycling=true;a.radius=0;a.t=t+600;layers=[a];
-    }
-   }
-   if(a.cycling && (age===0||a.t>t)){
-    for(let k=3;k<buf.length;k+=4)buf[k]=a.reverse?255*fade:0;
-    continue;
-   }
-   if(a.reverse&&!a.joined)for(let k=3;k<buf.length;k+=4)buf[k]=255*(1-dry);
+   if(!a.end && !reduced.matches)a.radius=r;
    const spread=r*1.92,edge=1.1+r*.009;
    const x0=Math.max(0,Math.floor(X-spread)),x1=Math.min(W,Math.ceil(X+spread));
    for(let y=Math.max(0,Math.floor(Y-spread));y<Math.min(H,Y+spread);y++){
@@ -119,19 +124,29 @@
      const depth=r-dist*(1+(field[i]-1)*Math.min(.8,125/(dist+1)));
      // Fibres draw the rim inward at different rates. Leave small wet islands.
      const grain=field[(i+W*37+17)%field.length]-1;
-     const loss=(a.reverse?0:pool)*dry*r*(1.14+.42*(field[i]-1)+.14*grain);
+     const loss=pool*dry*r*(1.14+.42*(field[i]-1)+.14*grain);
      const opacity=Math.min(1,Math.max(0,.5+(depth-loss)/(edge+pool*dry*3)));
-     buf[k]=a.reverse?Math.min(buf[k],255*(1-dry)*(1-opacity)):Math.max(buf[k],255*fade*opacity)
+     buf[k]=Math.max(buf[k],255*fade*opacity)
     }
    }
   }
+  // The settled background is independent of each wet layer's lifetime.
+  let full=!!active&&!reduced.matches;
+  for(let k=3;full&&k<buf.length;k+=4)if(buf[k]<255)full=false;
+  if(inverted)for(let k=3;k<buf.length;k+=4)buf[k]=255-buf[k];
   ctx.putImageData(image,0,0);
+  if(full){
+   inverted=!inverted;syncBase();
+   const a=active;
+   active={card:a.card,x:a.px??a.x,y:a.py??a.y,t,touch:a.touch};
+   layers=[active];
+  }
   if(layers.some(a=>a.end||!reduced.matches||t-a.t<900))raf=requestAnimationFrame(draw)
  }
  let movedAt=0;
  function clearInk(){
   cancelAnimationFrame(raf);raf=0;layers=[];active=null;
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+  paintBase();
  }
  w.addEventListener('pagehide',clearInk);
  if(reading){
@@ -181,7 +196,7 @@
     });
     if(near){
      active.slowAt=Math.max(0,(now()-active.t)/1000);
-     active={card:body,x,y,t:now(),reverse:active.reverse,joined:true,seed:20};
+     active={card:body,x,y,t:now(),seed:20};
      layers.push(active);
     }
    }
