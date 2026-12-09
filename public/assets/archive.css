@@ -1,0 +1,31 @@
+.writing-archive{border-top:1px solid var(--rule);margin:clamp(3rem,7vw,6rem) 0 3rem;padding-top:1.7rem;--file-paper:#fff1cc;--file-ink:#263452;--folder-color:#f4b755;--file-stroke:#172651}
+[data-d=paper] .writing-archive{--file-paper:#fffaf1;--file-ink:#50392b;--folder-color:#efb56c;--file-stroke:#513b2d}
+[data-d=mint] .writing-archive{--file-paper:#fffaca;--file-ink:#23433b;--folder-color:#96d5ae;--file-stroke:#214a3e}
+.archive-desk{display:flex;align-items:center;gap:1.5rem;min-height:164px;position:relative}
+.archive-folder{position:relative;display:block;flex:0 0 136px;width:136px;height:108px;color:var(--file-ink);text-decoration:none;isolation:isolate}
+.folder-back,.folder-front,.folder-pages{position:absolute;border:2px solid var(--file-stroke);border-radius:4px}
+.folder-back{background:var(--folder-color);inset:15px 5px 5px 0}
+.folder-back:before{content:'';position:absolute;top:-11px;left:-2px;width:43%;height:11px;border:2px solid var(--file-stroke);border-bottom:0;border-radius:4px 6px 0 0;background:inherit}
+.folder-pages{background:repeating-linear-gradient(to bottom,var(--file-paper) 0 3px,var(--file-stroke) 4px,var(--file-paper) 5px);inset:18px 10px 8px 5px;transform:rotate(-2deg)}
+.folder-front{inset:28px 0 2px 0;background:var(--folder-color);display:flex;align-items:start;justify-content:end;flex-direction:column;padding:12px;box-shadow:3px 3px var(--file-stroke);transform-origin:bottom;transition:transform .22s}
+.folder-front strong{font:650 21px/1.15 var(--body);letter-spacing:-.045em}
+.folder-front small,.archive-sheet small{font:11px/1.5 var(--font-mono)}
+.archive-folder:focus-visible,.archive-sheet:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+.is-open .folder-front{transform:skewX(-5deg) scaleY(.84)}
+.archive-fan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,540px);gap:7px}
+.archive-sheet{--angle:-5deg;min-height:110px;padding:12px 9px 8px;display:flex;flex-direction:column;align-items:start;justify-content:end;gap:4px;color:var(--file-ink);background:var(--file-paper);border:1.5px solid var(--file-stroke);border-radius:2px 9px 2px 2px;box-shadow:2px 3px var(--file-stroke);text-decoration:none;font:600 14px/1.2 var(--body);transform:rotate(var(--angle));transform-origin:left bottom;position:relative}
+.archive-sheet:after{content:'';position:absolute;right:3px;top:3px;width:8px;height:8px;border-left:1px solid;border-bottom:1px solid;opacity:.65}
+.archive-sheet svg{width:25px;height:25px;margin:0 0 auto}
+.archive-sheet:nth-child(2){--angle:-2deg}.archive-sheet:nth-child(3){--angle:2deg}.archive-sheet:nth-child(4){--angle:5deg}
+.interactive .archive-sheet{transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .22s;transition-delay:calc(var(--i,0)*30ms)}
+.archive-sheet:nth-child(2){--i:1}.archive-sheet:nth-child(3){--i:2}.archive-sheet:nth-child(4){--i:3}
+.interactive:not(.is-open) .archive-sheet{opacity:0;transform:translateX(calc(-80% - var(--i,0)*95%)) rotate(-16deg) scale(.4);pointer-events:none}
+.archive-sheet:is(:hover,:focus-visible,[aria-current]){color:var(--file-ink);transform:rotate(0) translateY(-5px);background:white}
+.archive-files{max-width:50rem;margin:1rem 0 1.8rem;scroll-margin-top:2rem}
+.archive-files h3{font:600 17px var(--body);margin:.6rem 0}
+.archive-files ul{list-style:none;padding:0;margin:0}
+.archive-files a{display:flex;justify-content:space-between;gap:1.5rem;align-items:baseline;padding:10px 4px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font:400 16px/1.42 var(--body)}
+.archive-files time{flex:none;font:11px var(--font-mono);color:var(--soft)}
+.archive-files a:hover{background:var(--blue-wash)}
+@media(max-width:700px){.archive-desk{flex-direction:column;align-items:start;gap:1rem;min-height:0}.archive-fan{width:100%;gap:3px}.archive-sheet{font-size:12px;padding:8px 5px;min-height:94px;--angle:0deg!important}.interactive:not(.is-open) .archive-fan{display:none}.archive-files a{display:block}.archive-files time{display:block;margin-top:3px}.archive-desk{padding-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.writing-archive *{transition:none!important}}

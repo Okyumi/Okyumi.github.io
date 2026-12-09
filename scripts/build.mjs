@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {marked} from './vendor/marked.mjs';
 import {parsePost, firstPublishedDate} from './post-metadata.mjs';
 import {readingList, bookCategories} from './reading-list.mjs';
+import {archiveCategoryId, archiveFolder} from './archive.mjs';
 import {writeEntrance} from './entrance.mjs';
 
 import {arrow, hand, icons, pointDown, toPNG, toSVG} from './pixel-art.mjs';
@@ -71,6 +72,15 @@ for (const p of posts) {
 }
 posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 
+const archivePosts = [];
+for (const file of await fs.readdir(path.join(root, 'content/archive'))) {
+  if (!file.endsWith('.json')) continue;
+  const record = JSON.parse(await read('content/archive/' + file));
+  const words = new Intl.Segmenter(undefined, {granularity: 'word'}).segment(text(record.html));
+  const wordCount = Array.from(words).filter(part => part.isWordLike).length;
+  archivePosts.push({...record, slug: 'archive-' + record.id, readingTime: Math.max(1, Math.ceil(wordCount / 220))});
+}
+archivePosts.sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id);
 /* Output folder: public/ is copied as is, then every page is written. */
 await fs.rm(out, {recursive: true, force: true});
 await fs.mkdir(out, {recursive: true});
@@ -209,7 +219,8 @@ const sayings = {
 };
 const pop = (path, word) => `<a class="pop-link" href="${path}"${sayings[word] ? ` data-say="${esc(sayings[word])}" aria-describedby="say-${word}"` : ''}>${word}</a>`;
 const sayHTML = Object.entries(sayings).filter(([, line]) => line).map(([word, line]) => `<span id="say-${word}">${esc(line)}</span>`).join('');
-await write('personal/index.html', head({title: 'Personal · Yumi Omori', description: 'I travel, read, write a lot. I also played a lot of video games. Below is a subset of the things I write.', base: '../', canonical: '/personal/', fonts: ['mono', 'title']}) + `
+await write('personal/index.html', head({title: 'Personal · Yumi Omori', description: 'I travel, read, write a lot. I also played a lot of video games. Below is a subset of the things I write.', base: '../', canonical: '/personal/', fonts: ['mono', 'title'],
+  extra: '<link rel="stylesheet" href="/assets/archive.css"><script src="/assets/archive.js" defer></script>'}) + `
 <body class="personal-page"><a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
 ${header('personal', '../')}
@@ -231,14 +242,16 @@ ${cards(m)}
 ${timeline}
 </nav>
 </div>
+${archiveFolder(archivePosts, esc)}
 </main>
 ${footer}
 </div><script src="../assets/timeline.js" defer></script></body></html>`);
 
 /* Articles: one centered reading column, and a game menu at the end: previous (older) post, next (newer)
    post and back to the blog. The hand points at the selected option; ↑ / ↓ move it, ← / → / b also work. */
-for (let i = 0; i < posts.length; i++) {
-  const p = posts[i], older = posts[i + 1], newer = posts[i - 1];
+async function writeArticle(collection, i, archived) {
+  const p = collection[i];
+  const older = collection[i + 1], newer = collection[i - 1];
   const option = (className, link, label, extra = '') => `<a class="menu-option ${className}" href="${link}"${extra}><span class="menu-hand" aria-hidden="true"></span><span class="nav-label">${label}</span>`;
   const postOption = (item, direction) => {
     if (!item) return '';
@@ -247,7 +260,7 @@ for (let i = 0; i < posts.length; i++) {
       + `<span class="nav-title"${vt('post-' + item.slug)}>${esc(item.title)}</span></a>`;
   };
   const menu = [postOption(older, 'previous'), postOption(newer, 'next'),
-    option('back-to-blog', `../../personal/#${monthId(p.date.slice(0, 7))}`, '<span aria-hidden="true">↶</span> Back to blog') + '</a>']
+    option('back-to-blog', archived ? '../../personal/#archive-' + archiveCategoryId(p.category) : `../../personal/#${monthId(p.date.slice(0, 7))}`, '<span aria-hidden="true">↶</span> Back to ' + (archived ? 'archive' : 'blog')) + '</a>']
     .filter(Boolean).map((item, n) => n ? item : item.replace('class="menu-option ', 'class="menu-option is-current '));
   await write(href(p) + 'index.html', head({title: p.title + ' · Yumi Omori', description: p.excerpt || p.title, base: '../../', canonical: '/' + href(p), fonts: articleFonts, math: /\$|\\\(|\\\[/.test(p.html)}) + `
 <body class="reading-page"><a class="skip-link" href="#article">Skip to article</a>
@@ -257,8 +270,8 @@ ${header('personal', '../../')}
 ${personalTabs('writing', '../../', 'true')}
 <main class="reading-main" id="article">
 <article>
-<header class="article-header"><h1${vt('post-' + p.slug)}>${esc(p.title)}</h1><ul class="article-meta"><li><a href="../../">Yumi Omori</a></li><li><time datetime="${p.date}">${date(p.date, {month: 'long', year: 'numeric'})}</time></li><li>${p.readingTime} min read</li></ul></header>
-<div class="article-body">${readingHTML(p)}</div>
+<header class="article-header"><h1${vt('post-' + p.slug)}>${esc(p.title)}</h1><ul class="article-meta"><li><a href="../../">Yumi Omori</a></li><li><time datetime="${p.date}">${date(p.date, {month: 'long', year: 'numeric'})}</time></li><li>${p.readingTime} min read</li>${archived ? `<li><a href="${esc(p.source)}">Original post</a></li>` : ''}</ul></header>
+<div class="article-body">${archived ? p.html : readingHTML(p)}</div>
 </article>
 <nav class="post-navigation game-window" aria-label="Article navigation">
 ${menu.join('\n')}
@@ -266,6 +279,9 @@ ${menu.join('\n')}
 </main>
 ${footer}
 </div></body></html>`);
+}
+for (const collection of [posts, archivePosts]) {
+  for (const index of collection.keys()) await writeArticle(collection, index, collection === archivePosts);
 }
 
 /* Travel: content/travel.html as written, with its sections on the side track. */
@@ -395,5 +411,5 @@ await write('404.html', head({title: 'Page not found · Yumi Omori', description
 
 await write('.nojekyll', '');
 await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site.origin}/sitemap.xml\n`);
-await write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ['/', '/research/', '/personal/', '/travel/', '/read/', '/games/', ...posts.map(p => '/' + href(p))].map(p => `<url><loc>${esc(site.origin + p)}</loc></url>`).join('') + '</urlset>');
-console.log(`Built entrance, research and separate Dino arena, personal, travel, reading, games, 404 and ${posts.length} complete articles in docs/.`);
+await write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ['/', '/research/', '/personal/', '/travel/', '/read/', '/games/', ...[...posts, ...archivePosts].map(p => '/' + href(p))].map(p => `<url><loc>${esc(site.origin + p)}</loc></url>`).join('') + '</urlset>');
+console.log(`Built entrance, research and separate Dino arena, personal, travel, reading, games, 404 and ${posts.length} featured + ${archivePosts.length} archived articles in docs/.`);
